@@ -132,9 +132,9 @@ body.reduced-motion * {
 
 .hub-bottom-dock {
   position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 16;
-  display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 16px;
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 5px; padding: 6px 10px; border-radius: 16px;
   background: rgba(7, 12, 28, 0.88); border: 1.5px solid var(--border-subtle); backdrop-filter: blur(10px);
-  max-width: 97%; overflow-x: auto;
+  max-width: 97%;
 }
 .hub-quick-btn {
   display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px;
