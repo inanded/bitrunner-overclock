@@ -175,15 +175,15 @@ const District6 = (() => {
     const pct = Math.round((lockIdx / LOCKS.length) * 100);
 
     host.innerHTML = `
-      <div style="position:relative;width:100%;height:165px;border-radius:14px;overflow:hidden;border:2px solid ${lk.phase === 3 ? 'var(--gold)' : 'var(--border-subtle)'};background:#050816">
+      <div style="position:relative;width:100%;height:175px;border-radius:14px;overflow:hidden;border:1.5px solid ${lk.phase === 3 ? 'var(--gold)' : 'var(--border-subtle)'};background:#050816">
         <div id="d6-3d-mount" style="width:100%;height:100%"></div>
-        <div style="position:absolute;top:10px;left:12px;pointer-events:none">
-          <div style="font-size:10px;font-weight:900;color:var(--gold);letter-spacing:1px">${lk.title}</div>
-          <div style="font-size:17px;font-weight:900">0xFFFF // QUANTUM GIGACORE</div>
+        <div style="position:absolute;top:12px;left:14px;pointer-events:none">
+          <div style="font-size:18px;font-weight:700">0xFFFF // Quantum Gigacore</div>
+          <div style="font-size:12px;font-weight:600;color:var(--gold)">${lk.title}</div>
         </div>
-        <div style="position:absolute;top:10px;right:12px;text-align:right;pointer-events:none">
-          <div style="font-size:11px;font-weight:900;color:var(--cyan)">${lk.bitLen}-BIT BUS • MAX ${maxCap.toLocaleString()}</div>
-          <div style="font-size:12px;font-weight:900;color:var(--lime)">REBOOT: ${pct}%</div>
+        <div style="position:absolute;top:12px;right:14px;text-align:right;pointer-events:none;font-family:var(--font-mono)">
+          <div style="font-size:13px;font-weight:700;color:var(--cyan)">${lk.bitLen}-BIT BUS &middot; MAX ${maxCap.toLocaleString()}</div>
+          <div style="font-size:13px;font-weight:700;color:var(--lime)">REBOOT ${pct}%</div>
         </div>
       </div>
       <div id="d6-stage-area" style="display:flex;flex-direction:column;align-items:center;gap:10px"></div>
@@ -340,12 +340,11 @@ const District6 = (() => {
     const heatPct = Math.min(100, endStreak * 14);
     host.innerHTML = `
       <div style="text-align:center">
-        <div style="font-size:11px;font-weight:900;color:var(--magenta);letter-spacing:1.2px">ENDLESS OVERCLOCK ARENA • EARN BONUS XP &amp; CREDITS!</div>
-        <h2 style="margin:4px 0">Convert ${endLen}-Bit Target: <span style="color:var(--gold);font-size:32px">${endTarget.toLocaleString()}</span></h2>
-        <div style="max-width:340px;margin:6px auto;height:10px;border-radius:99px;background:rgba(255,255,255,0.1);overflow:hidden">
-          <div style="height:100%;width:${heatPct}%;background:linear-gradient(90deg,#00f0ff,#ff2e93,#ffd166);transition:width 0.3s"></div>
+        <h2 style="margin:2px 0 4px;font-size:22px">Endless Overclock: Convert ${endLen}-Bit Target <span style="color:var(--gold);font-family:var(--font-mono);font-size:30px">${endTarget.toLocaleString()}</span></h2>
+        <div style="max-width:360px;margin:6px auto;height:10px;border-radius:99px;background:rgba(255,255,255,0.1);overflow:hidden">
+          <div style="height:100%;width:${heatPct}%;background:linear-gradient(90deg,#00e8ff,#ff3b9a,#ffd166);transition:width 0.3s var(--ease-expo)"></div>
         </div>
-        <div style="font-size:12px;color:var(--text-dim)">${pro ? '🔥 PRO MODE ×2!' : `Your output: <strong style="color:var(--cyan)">${cur.toLocaleString()}</strong> (${UI.formatBreakdown(endBits)})`}</div>
+        <div style="font-size:13px;color:var(--text-secondary)">${pro ? 'Pro Mode 2&times; active' : `Your output: <strong style="color:var(--cyan);font-family:var(--font-mono)">${cur.toLocaleString()}</strong> (${UI.formatBreakdown(endBits)})`}</div>
       </div>
       <div id="d6-end-bits"></div>
       <div id="d6-end-diag" class="diag-bar">

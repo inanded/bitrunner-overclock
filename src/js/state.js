@@ -53,46 +53,76 @@ const GameState = (() => {
 
   const DISTRICTS = [
     {
-      id: 'd1', num: 1, name: 'The Switchyard',
+      id: 'd1', num: 1, name: 'Switches & Waves',
       subtitle: 'Analogue vs Digital • Switches • Bits & Bytes',
-      genre: 'Conveyor Factory & Signal Lab',
-      asset: 'd1_switchyard', color: '#00f0ff', estTime: '5 min',
-      desc: 'Calibrate a live oscilloscope, operate a fast-paced Analogue vs Digital factory conveyor diverter, and route live electron pulses through 3D binary switches!'
+      genre: 'Signal & Switch Lab',
+      asset: 'd1_switchyard', color: '#00e8ff', estTime: '5 min',
+      desc: 'Snap a continuous analogue wave into digital steps, sort analogue vs. digital items on a factory belt, and flip 3D binary switches.',
+      steps: [
+        'Part 1: Drag the slider right to turn the smooth pink analogue wave into digital binary steps, then click Lock Signal.',
+        'Part 2: Click the Analogue (top) or Digital (bottom) chute to sort each rolling crate.',
+        'Part 3: Complete the doubling columns (1, 2, 4, 8...) and flip 3D switches ON (1) to match the target number.'
+      ]
     },
     {
-      id: 'd2', num: 2, name: 'Nibble Dash',
+      id: 'd2', num: 2, name: '4-Bit Hover Dash',
       subtitle: '4-Bit Binary ↔ Denary (0–15)',
-      genre: 'Real-Time 3D Neon Hover-Runner',
+      genre: '3D Neon Runner',
       asset: 'd2_nibble_dash', color: '#38bdf8', estTime: '7 min',
-      desc: 'Blast down a real-time 3D neon highway! Flip 4 thruster switches (8, 4, 2, 1) to smash holographic Denary gates, or bank your 3D Bot into matching Denary tunnels!'
+      desc: 'Race through 12 glowing gates by converting 4-bit binary (8, 4, 2, 1) and denary numbers.',
+      steps: [
+        'For Number Gates: Click the 4 switches (8, 4, 2, 1) — or press keys 1–4 — until they add up to the target number.',
+        'For Binary Gates (like 1011): Add the 1s together and click the matching Lane (or press A / W / D).',
+        'Press Space (or click Boost) to smash through early for extra speed points!'
+      ]
     },
     {
-      id: 'd3', num: 3, name: 'Byte Blast',
+      id: 'd3', num: 3, name: '8-Bit Byte Blast',
       subtitle: '8-Bit Place Values (128..1) & Conversions',
-      genre: 'Balatro × Block Blast Reactor',
-      asset: 'd3_byte_blast', color: '#ff2e93', estTime: '10 min',
-      desc: 'Untimed 8-bit mastery! Slam glowing neon pillars into an 8-column crystal board, draft holographic Foil Multiplier Cards, and detonate massive Balatro score combos!'
+      genre: 'Untimed Combo Puzzle',
+      asset: 'd3_byte_blast', color: '#ff3b9a', estTime: '10 min',
+      desc: 'No timer! Take your time mastering 8-bit binary (0–255) and stack glowing Foil Multiplier Cards.',
+      steps: [
+        'Rounds 1–7: Click the 8 switches (128 down to 1) so the lit values add up to the gold Target number, then click Detonate Byte.',
+        'Rounds 8–12: Add up the lit 1 switches, type the Denary total, and click Decode Byte.',
+        'Every 3 solves, draft a Foil Multiplier Card to explode your score!'
+      ]
     },
     {
-      id: 'd4', num: 4, name: 'Packet Patch',
-      subtitle: 'Fast 8-Bit Fluency (0–255)',
-      genre: 'Turret Signal Defense Arena',
-      asset: 'd4_packet_patch', color: '#9cff00', estTime: '8 min',
-      desc: 'Aim your Server Shield Turret at drifting Glitch Packets, convert their 8-bit or Denary frequency, fire branching Patch Lightning, and unlock tactical wave upgrades!'
+      id: 'd4', num: 4, name: '8-Bit Signal Defense',
+      subtitle: 'Fast 8-Bit Conversions (0–255)',
+      genre: 'Turret Defense',
+      asset: 'd4_packet_patch', color: '#a3f71b', estTime: '8 min',
+      desc: 'Stop glitched packets from reaching your Server Hub by converting their 8-bit or Denary IDs across 4 waves.',
+      steps: [
+        'Click any drifting Glitch Packet to aim your turret (the closest packet locks automatically).',
+        'Convert its number using the 8 switches (or type the Denary value), then click Fire Patch Lightning.',
+        'Between waves, spend Wave Energy on upgrades like Time Dilator or Chain Lightning!'
+      ]
     },
     {
-      id: 'd5', num: 5, name: 'The Data Foundry',
-      subtitle: 'Images • RGB Colours • ASCII Text • Sound',
-      genre: '4 Interactive Cyber-Studios',
+      id: 'd5', num: 5, name: 'Pixels, Colours, Text & Sound',
+      subtitle: 'How Computers Represent Data in Binary',
+      genre: '4 Interactive Mini-Labs',
       asset: 'd5_data_foundry', color: '#c084fc', estTime: '8 min',
-      desc: 'Project 8×8 binary pixel holograms, illuminate a real-time shaded RGB 3D orb, crack ASCII passkeys, and jam on a live looping 4-bit binary Wave Synth DAW!'
+      desc: 'Complete 4 short hands-on labs to see how binary builds images, RGB colours, ASCII letters, and digital sound.',
+      steps: [
+        'Lab 1 (Pixel Forge): Click cells in the highlighted row to convert the Denary number into 8 pixels.',
+        'Lab 2 (RGB Orb) & Lab 3 (ASCII): Mix Red/Green/Blue bytes to match the orb, then decode a 3-letter ASCII passkey.',
+        'Lab 4 (Wave Synth): Flip 4-bit binary notes to match 4 → 7 → 11 → 15 and play your beat live!'
+      ]
     },
     {
-      id: 'd6', num: 6, name: 'Gigacore Reboot',
-      subtitle: 'Larger Binary: 10-Bit, 12-Bit & 16-Bit',
-      genre: 'Real-Time 3D Mainframe Finale + Sandbox',
+      id: 'd6', num: 6, name: '10–16 Bit Gigacore',
+      subtitle: 'Larger Binary Numbers (256 → 32,768) + Sandbox',
+      genre: '3D Mainframe Finale',
       asset: 'd6_gigacore', color: '#ffd166', estTime: '9+ min',
-      desc: 'Trigger an 8-bit overflow on a live 3D Quantum Mainframe, expand your bus to 10-bit, 12-bit & 16-bit (32,768!), and unlock Endless Overclock + Pixel/Synth Sandbox!'
+      desc: 'Discover why 8 bits max out at 255, expand up to 16 bits (65,535), and unlock Endless Overclock & Sandbox.',
+      steps: [
+        'First, try filling all 8 switches (255) against lock 300 to trigger the 10-bit bus upgrade (+256 and +512).',
+        'Use the colour-grouped 10-bit, 12-bit, and 16-bit switches to unlock all 10 Gigacore seals.',
+        'Beat Level 6 to unlock Endless Overclock and the Free Pixel & Synth Creator Sandbox!'
+      ]
     }
   ];
 

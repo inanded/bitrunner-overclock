@@ -111,11 +111,8 @@ const District5 = (() => {
 
     host.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-        <div>
-          <div style="font-size:11px;font-weight:900;color:var(--cyan);letter-spacing:1px">IMAGES IN BINARY • 1 BIT PER PIXEL (0=OFF, 1=ON)</div>
-          <h2 style="margin:2px 0 0;font-size:19px">Pixel Holo-Forge: Project the Hidden 8×8 Sprite</h2>
-        </div>
-        <span class="mod-chip">Row ${Math.min(pixRowStep + 1, EDIT_ROWS.length)} / ${EDIT_ROWS.length}</span>
+        <h2 style="margin:0;font-size:20px">Pixel Holo-Forge: Rebuild the 8&times;8 Sprite</h2>
+        <span class="mod-chip">Row ${Math.min(pixRowStep + 1, EDIT_ROWS.length)} of ${EDIT_ROWS.length} &middot; 1 Bit per Pixel</span>
       </div>
 
       <div style="display:flex;gap:22px;align-items:center;justify-content:center;flex-wrap:wrap;flex:1">
@@ -210,8 +207,8 @@ const District5 = (() => {
     host.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
         <div>
-          <div style="font-size:11px;font-weight:900;color:var(--magenta);letter-spacing:1px">COLOURS IN BINARY • THREE 8-BIT RGB BYTES (0–255 EACH)</div>
-          <h2 style="margin:2px 0 0;font-size:19px">RGB Orb Lab: Mix "${t.name}" (${rgbIdx + 1}/${RGB_TARGETS.length})</h2>
+          <h2 style="margin:0 0 2px;font-size:20px">RGB Orb Lab: Mix &ldquo;${t.name}&rdquo; (${rgbIdx + 1}/${RGB_TARGETS.length})</h2>
+          <div style="font-size:13px;color:var(--text-secondary)">Three 8-bit bytes (0&ndash;255 each) blend Red, Green, and Blue light.</div>
         </div>
         <div style="display:flex;align-items:center;gap:14px">
           <div style="text-align:center">
@@ -269,8 +266,8 @@ const District5 = (() => {
 
     host.innerHTML = `
       <div>
-        <div style="font-size:11px;font-weight:900;color:var(--gold);letter-spacing:1px">TEXT IN BINARY • ASCII CHARACTER ENCODING (1 BYTE PER LETTER)</div>
-        <h2 style="margin:2px 0 0;font-size:19px">CRT Cipher Terminal: Decode the 3-Letter Vault Passkey</h2>
+        <h2 style="margin:0 0 2px;font-size:20px">CRT Cipher Terminal: Decode the 3-Letter Passkey</h2>
+        <div style="font-size:13px;color:var(--text-secondary)">Each character is stored as one 8-bit ASCII byte.</div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
         ${codes.map((code, i) => `
@@ -322,8 +319,8 @@ const District5 = (() => {
     host.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
         <div>
-          <div style="font-size:11px;font-weight:900;color:var(--lime);letter-spacing:1px">SOUND IN BINARY • LIVE 4-BIT DIGITAL AUDIO SEQUENCER</div>
-          <h2 style="margin:2px 0 0;font-size:19px">Wave Synth DAW: Match Target Notes 4 → 7 → 11 → 15</h2>
+          <h2 style="margin:0 0 2px;font-size:20px">Wave Synth DAW: Match Notes 4 &rarr; 7 &rarr; 11 &rarr; 15</h2>
+          <div style="font-size:13px;color:var(--text-secondary)">Toggle 4-bit digital audio samples (0&ndash;15) while the beat plays live.</div>
         </div>
         <div style="display:flex;gap:7px">
           <button id="d5-play-target" class="btn btn-sm">🎧 Hear Target</button>

@@ -1,5 +1,6 @@
 node_modules/
 .env
 .env.*
+.impeccable/config.local.json
 assets/rendered/_test_*.webp
 .DS_Store

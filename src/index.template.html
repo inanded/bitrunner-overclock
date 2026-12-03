@@ -4,85 +4,103 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>BITRUNNER // OVERCLOCK 3D — Year 7 Binary Adventure</title>
+  <style>/*__INLINE_FONTS__*/</style>
   <style>/*__INLINE_CSS__*/</style>
 </head>
 <body>
   <canvas id="fx-canvas"></canvas>
-  <div id="toast-stack"></div>
+  <div id="toast-stack" aria-live="polite"></div>
 
   <div id="app-shell">
-    <!-- ULTRA-SLIM SINGLE-ROW HUD TOP BAR -->
+    <!-- SLIM SINGLE-ROW HUD TOP BAR -->
     <header id="top-bar">
-      <div class="brand-pill" onclick="App.goHub()" title="Return to 3D Island Hub">
-        <span class="brand-logo">BITRUNNER</span>
-        <span class="brand-tag">3D OVERCLOCK</span>
-      </div>
+      <button type="button" class="brand-pill" onclick="App.goHub()" title="Return to 3D Island Hub">
+        <span class="brand-logo">BIT<span>RUNNER</span></span>
+        <span class="brand-tag">3D</span>
+      </button>
 
       <div class="hud-stats">
-        <div class="stat-chip rank-chip" onclick="App.openLeaderboard()" title="Cyber Rank & Rival Ladder">
-          <img id="hud-rank-img" alt="Rank" />
+        <button type="button" class="stat-chip rank-chip" onclick="App.openLeaderboard()" title="Cyber Rank and Rival Ladder">
+          <img id="hud-rank-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Rank emblem" />
           <div class="xp-mini-wrap">
             <div class="xp-mini-top">
               <strong id="hud-rank-name" style="color:var(--gold)">0x00 Spark</strong>
-              <span id="hud-xp-text" style="color:var(--text-dim)">0 XP</span>
+              <span id="hud-xp-text" style="color:var(--text-muted)">0 XP</span>
             </div>
             <div class="xp-mini-bar"><div id="hud-xp-fill" class="xp-mini-fill" style="width:0%"></div></div>
           </div>
-        </div>
+        </button>
 
-        <div class="stat-chip" onclick="App.openWorkshop()" style="cursor:pointer" title="Bot Workshop">
-          <img id="hud-shard-img" alt="CR" />
+        <button type="button" class="stat-chip" onclick="App.openWorkshop()" title="Open Bot Workshop">
+          <img id="hud-shard-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Byte Credits" />
           <span id="hud-credits" style="color:var(--cyan)">150</span>
-        </div>
+          <span style="color:var(--text-muted);font-size:12px">CR</span>
+        </button>
 
-        <div class="stat-chip hide-sm" title="Your Callsign">
-          <img id="hud-bot-img" alt="Bot" />
+        <div class="stat-chip hide-sm" title="Your Agent Callsign">
+          <img id="hud-bot-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Active hover-bot" />
           <span id="hud-callsign">NeonFalcon</span>
         </div>
       </div>
 
       <div class="hud-actions">
-        <button id="btn-pro-toggle" class="btn btn-sm" onclick="App.toggleProMode()" title="Hide place-value hints for 1.5×–2× Score & S+ Ranks!">⚡ STD</button>
-        <button class="btn btn-sm" onclick="App.openGuide()" title="Visual Binary Place-Value Cheatsheet">?</button>
-        <button class="btn btn-sm btn-gold" onclick="App.openDossier()" title="End-of-Lesson Mission Dossier">🏅</button>
-        <button id="btn-music" class="btn btn-sm btn-icon" onclick="App.toggleMusic()" title="Toggle Synth Music">🎵</button>
-        <button id="btn-mute" class="btn btn-sm btn-icon" onclick="App.toggleMute()" title="Mute All Audio">🔊</button>
-        <button id="btn-motion" class="btn btn-sm btn-icon hide-sm" onclick="App.toggleMotion()" title="Reduced Motion">✨</button>
+        <button type="button" id="btn-pro-toggle" class="btn btn-sm" onclick="App.toggleProMode()" title="Toggle Pro Mode: hide place-value hints for 1.5x–2x Score and S+ Medals">STD HUD</button>
+        <button type="button" class="btn btn-sm btn-icon" onclick="App.openGuide()" title="Binary Place-Value Guide" aria-label="Binary Guide">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        </button>
+        <button type="button" class="btn btn-sm btn-gold" onclick="App.openDossier()" title="End-of-Lesson Mission Dossier">
+          <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
+          <span class="hide-sm">Dossier</span>
+        </button>
+        <button type="button" id="btn-music" class="btn btn-sm btn-icon" onclick="App.toggleMusic()" title="Toggle Synth Soundtrack" aria-label="Toggle Music">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        </button>
+        <button type="button" id="btn-mute" class="btn btn-sm btn-icon" onclick="App.toggleMute()" title="Mute or Unmute Audio" aria-label="Toggle Audio">
+          <svg class="ico" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        </button>
+        <button type="button" id="btn-motion" class="btn btn-sm btn-icon hide-sm" onclick="App.toggleMotion()" title="Toggle Reduced Motion" aria-label="Toggle Reduced Motion">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></svg>
+        </button>
       </div>
     </header>
 
     <main id="main-stage">
       <!-- SCREEN 1: LIVE REAL-TIME 3D OPEN-WORLD ARCHIPELAGO -->
-      <section id="screen-hub" class="screen active">
+      <section id="screen-hub" class="screen active" aria-label="3D Archipelago Hub">
         <div id="hub-3d-mount"></div>
+        <div id="hub-3d-labels"></div>
 
         <div class="hub-top-hint">
-          <span><span class="kbd">WASD</span> Fly</span>
-          <span>•</span>
-          <span><span class="kbd">Space</span> Jump</span>
-          <span>•</span>
-          <span><strong>Drag</strong> Orbit 3D</span>
-          <span>•</span>
-          <span><strong>Click Island/NPC</strong> Auto-Fly</span>
-          <span>•</span>
-          <span>💎 <strong id="hub-shard-count" style="color:var(--cyan)">0/12</strong></span>
+          <span><strong>Click any Level badge</strong> to play</span>
+          <span>&middot;</span>
+          <span><span class="kbd">WASD</span> Move</span>
+          <span>&middot;</span>
+          <span><strong>Drag</strong> Rotate Map</span>
+          <span>&middot;</span>
+          <span>Shards <strong id="hub-shard-count" style="color:var(--cyan);font-family:var(--font-mono)">0/12</strong></span>
         </div>
 
+        <div id="hub-next-card"></div>
         <button id="hub-action-prompt" class="hidden" type="button"></button>
 
         <div class="hub-bottom-dock">
           <div id="hub-quick-strip" style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:center"></div>
-          <button class="btn btn-sm" onclick="App.openLeaderboard()">🏆</button>
+          <button type="button" class="btn btn-sm btn-icon" onclick="App.openLeaderboard()" title="Cyber Rank Ladder" aria-label="Cyber Rank Ladder">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+          </button>
         </div>
       </section>
 
       <!-- SCREEN 2: ACTIVE FULL-SCREEN ARCADE DISTRICT STAGE -->
-      <section id="screen-game" class="screen">
+      <section id="screen-game" class="screen" aria-label="District Stage">
         <div class="game-shell">
           <div class="game-header">
             <div class="game-title-group">
-              <button class="btn btn-sm" onclick="App.goHub()">← 3D World</button>
-              <img id="game-head-img" alt="" />
+              <button type="button" class="btn btn-sm" onclick="App.goHub()">
+                <svg class="ico" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+                3D World
+              </button>
+              <img id="game-head-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="District emblem" />
               <div>
                 <div id="game-head-title" class="game-title">District</div>
                 <div id="game-head-sub" class="game-sub">Subtitle</div>
@@ -96,144 +114,135 @@
     </main>
   </div>
 
-  <!-- COMPACT ZERO-SCROLL ONBOARDING OVERLAY (FLOATING OVER LIVE 3D WORLD!) -->
-  <div id="modal-onboard" class="modal-backdrop">
+  <!-- COMPACT ONBOARDING MODAL -->
+  <div id="modal-onboard" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="onboard-heading">
     <div class="modal-card" style="max-width:540px">
-      <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px">
-        <img id="onboard-bot-img" style="width:76px;height:76px;object-fit:contain;filter:drop-shadow(0 6px 18px rgba(0,240,255,0.5))" alt="Bot" />
+      <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px">
+        <img id="onboard-bot-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" style="width:80px;height:80px;object-fit:contain" alt="Starter hover-bot" />
         <div style="flex:1">
-          <div style="font-size:11px;font-weight:900;color:var(--cyan);letter-spacing:1.2px">YEAR 7 COMPUTING • 3D CYBER ARCHIPELAGO</div>
-          <div style="font-size:24px;font-weight:900">BITRUNNER // OVERCLOCK</div>
-          <div style="font-size:12px;color:var(--text-dim)">Explore a 3D floating world, beat 6 arcade districts, and climb to <strong>0xFF Terabyte Architect</strong>!</div>
+          <h1 id="onboard-heading" style="margin:0 0 4px;font-size:24px">BITRUNNER // OVERCLOCK</h1>
+          <p style="margin:0;font-size:14px;color:var(--text-secondary)">Explore a 3D cyber archipelago, master 4-bit, 8-bit, and 16-bit binary across 6 arcade districts, and climb to <strong>0xFF Terabyte Architect</strong>.</p>
         </div>
       </div>
 
-      <div style="padding:12px;border-radius:14px;background:rgba(0,240,255,0.08);border:1.5px solid rgba(0,240,255,0.35);margin-bottom:12px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-          <span style="font-size:11px;font-weight:900;color:var(--gold)">SCHOOL-SAFE AGENT CALLSIGN</span>
-          <button class="btn btn-sm" onclick="App.randomizeCallsign()">🎲 Randomize</button>
+      <div class="modal-band" style="margin-bottom:16px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <strong style="font-size:14px;color:var(--gold)">Choose Your Callsign</strong>
+          <button type="button" class="btn btn-sm" onclick="App.randomizeCallsign()">
+            <svg class="ico" viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+            Randomize
+          </button>
         </div>
-        <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
-          <select id="sel-prefix" class="cyber-select" onchange="App.onSelectCallsign()"></select>
-          <select id="sel-noun" class="cyber-select" onchange="App.onSelectCallsign()"></select>
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px">
+          <select id="sel-prefix" class="cyber-select" aria-label="Callsign prefix" onchange="App.onSelectCallsign()"></select>
+          <select id="sel-noun" class="cyber-select" aria-label="Callsign codename" onchange="App.onSelectCallsign()"></select>
         </div>
-        <div style="display:flex;align-items:center;gap:8px">
-          <label for="onboard-firstname" style="font-size:11px;font-weight:800;color:var(--text-dim);white-space:nowrap">First Name (optional):</label>
-          <input id="onboard-firstname" type="text" maxlength="18" placeholder="For end-of-lesson card"
-                 style="flex:1;background:rgba(6,10,24,0.9);color:#fff;border:1.5px solid var(--border-subtle);border-radius:9px;padding:6px 10px;font-size:12px;font-weight:700" />
+        <div style="display:flex;align-items:center;gap:10px">
+          <label for="onboard-firstname" style="font-size:13px;font-weight:600;color:var(--text-secondary);white-space:nowrap">First name (optional):</label>
+          <input id="onboard-firstname" type="text" maxlength="18" placeholder="Shown on Mission Dossier"
+                 style="flex:1;background:rgba(6,10,24,0.95);color:var(--text-main);border:1.5px solid var(--border-subtle);border-radius:9px;padding:7px 11px;font-family:var(--font-display);font-size:14px;font-weight:600" />
         </div>
       </div>
 
-      <button class="btn btn-primary" style="width:100%;padding:13px;font-size:16px" onclick="App.finishOnboard()">
-        🚀 LAUNCH INTO 3D WORLD
-      </button>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button type="button" class="btn btn-primary" style="flex:2;min-width:200px;padding:13px;font-size:16px" onclick="App.finishOnboard(true)">
+          <svg class="ico ico-lg" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+          Start Level 1 Now
+        </button>
+        <button type="button" class="btn" style="flex:1;min-width:140px;padding:13px;font-size:14px" onclick="App.finishOnboard(false)">
+          Explore 3D Map
+        </button>
+      </div>
     </div>
   </div>
 
   <!-- MODAL: NPC QUEST & DIALOGUE -->
-  <div id="modal-npc" class="modal-backdrop">
-    <div class="modal-card" style="max-width:480px">
-      <div id="npc-modal-body"></div>
-    </div>
+  <div id="modal-npc" class="modal-backdrop" role="dialog" aria-modal="true" onclick="if(event.target===this)App.closeModals()">
+    <div class="modal-card" style="max-width:480px"><div id="npc-modal-body"></div></div>
   </div>
 
-  <!-- MODAL: VISUAL BINARY CHEATSHEET GUIDE (Auto-locked in Pro Mode) -->
-  <div id="modal-guide" class="modal-backdrop">
+  <!-- MODAL: BINARY PLACE-VALUE GUIDE -->
+  <div id="modal-guide" class="modal-backdrop" role="dialog" aria-modal="true" onclick="if(event.target===this)App.closeModals()">
     <div class="modal-card" style="max-width:600px">
       <div class="modal-head">
-        <div>
-          <div style="font-size:11px;font-weight:900;color:var(--cyan);letter-spacing:1px">QUICK FIELD MANUAL</div>
-          <div class="modal-title">📘 Binary Place-Value Guide</div>
-        </div>
-        <button class="btn btn-sm" onclick="App.closeModals()">✕ Close</button>
+        <h2 class="modal-title">Binary Place-Value Guide</h2>
+        <button type="button" class="btn btn-sm" onclick="App.closeModals()">Close</button>
       </div>
       <div id="guide-modal-body"></div>
     </div>
   </div>
 
   <!-- MODAL: BOT WORKSHOP -->
-  <div id="modal-workshop" class="modal-backdrop">
+  <div id="modal-workshop" class="modal-backdrop" role="dialog" aria-modal="true" onclick="if(event.target===this)App.closeModals()">
     <div class="modal-card wide">
       <div class="modal-head">
-        <div>
-          <div style="font-size:11px;font-weight:900;color:var(--gold);letter-spacing:1px">3D HOVER-BOT GARAGE • ZERO LOOT BOXES</div>
-          <div class="modal-title">🛠 Bot Workshop</div>
-        </div>
+        <h2 class="modal-title">Bot Workshop</h2>
         <div style="display:flex;align-items:center;gap:10px">
           <span class="stat-chip"><strong id="shop-credits" style="color:var(--cyan)">0</strong> CR</span>
-          <button class="btn btn-sm" onclick="App.closeModals()">✕ Close</button>
+          <button type="button" class="btn btn-sm" onclick="App.closeModals()">Close</button>
         </div>
       </div>
-      <div style="font-size:12px;font-weight:900;color:var(--cyan);margin-bottom:6px">3D CHASSIS MODELS</div>
-      <div id="shop-skins-grid" class="shop-grid" style="margin-bottom:14px"></div>
-      <div style="font-size:12px;font-weight:900;color:var(--magenta);margin-bottom:6px">NEON THRUSTER TRAILS</div>
+      <h3 style="margin:0 0 8px;font-size:14px;color:var(--cyan)">3D Hover-Bot Chassis</h3>
+      <div id="shop-skins-grid" class="shop-grid" style="margin-bottom:18px"></div>
+      <h3 style="margin:0 0 8px;font-size:14px;color:var(--magenta)">Neon Thruster Trails</h3>
       <div id="shop-trails-grid" class="shop-grid"></div>
     </div>
   </div>
 
-  <!-- MODAL: RANK LADDER -->
-  <div id="modal-leaderboard" class="modal-backdrop">
+  <!-- MODAL: CYBER RANK LADDER -->
+  <div id="modal-leaderboard" class="modal-backdrop" role="dialog" aria-modal="true" onclick="if(event.target===this)App.closeModals()">
     <div class="modal-card">
       <div class="modal-head">
-        <div>
-          <div style="font-size:11px;font-weight:900;color:var(--cyan);letter-spacing:1px">SECTOR 256 STANDINGS</div>
-          <div class="modal-title">🏆 Cyber Rank Ladder</div>
-        </div>
-        <button class="btn btn-sm" onclick="App.closeModals()">✕ Close</button>
+        <h2 class="modal-title">Cyber Rank Ladder</h2>
+        <button type="button" class="btn btn-sm" onclick="App.closeModals()">Close</button>
       </div>
-      <div id="lb-rank-banner" class="panel-card" style="display:flex;align-items:center;gap:12px;margin-bottom:12px"></div>
+      <div id="lb-rank-banner" class="modal-band" style="display:flex;align-items:center;gap:14px;margin-bottom:14px"></div>
       <div id="lb-list" class="lb-list"></div>
     </div>
   </div>
 
   <!-- MODAL: MISSION DOSSIER -->
-  <div id="modal-dossier" class="modal-backdrop">
+  <div id="modal-dossier" class="modal-backdrop" role="dialog" aria-modal="true" onclick="if(event.target===this)App.closeModals()">
     <div class="modal-card wide">
       <div class="modal-head">
-        <div>
-          <div style="font-size:11px;font-weight:900;color:var(--gold);letter-spacing:1px">YEAR 7 COMPUTING • LESSON REPORT CARD</div>
-          <div class="modal-title">🏅 Mission Dossier</div>
-        </div>
-        <button class="btn btn-sm" onclick="App.closeModals()">✕ Close</button>
+        <h2 class="modal-title">Mission Dossier</h2>
+        <button type="button" class="btn btn-sm" onclick="App.closeModals()">Close</button>
       </div>
       <div id="dossier-content"></div>
     </div>
   </div>
 
   <!-- MODAL: DISTRICT COMPLETE -->
-  <div id="modal-complete" class="modal-backdrop">
+  <div id="modal-complete" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card"><div id="complete-content"></div></div>
   </div>
 
   <!-- MODAL: DATA SHARD FACT -->
-  <div id="modal-shard" class="modal-backdrop">
-    <div class="modal-card" style="max-width:440px;text-align:center">
-      <img id="shard-modal-img" style="width:82px;height:82px;object-fit:contain;margin-bottom:6px" alt="Shard" />
-      <div style="font-size:11px;font-weight:900;color:var(--cyan);letter-spacing:1.1px">3D DATA SHARD DECODED • +180 XP • +95 CR</div>
-      <h2 id="shard-modal-title" style="margin:6px 0 8px;font-size:20px"></h2>
-      <p id="shard-modal-body" style="color:var(--text-dim);font-size:14px;line-height:1.5;margin-bottom:14px"></p>
-      <button class="btn btn-primary" onclick="App.closeModals()">⚡ Keep Exploring!</button>
+  <div id="modal-shard" class="modal-backdrop" role="dialog" aria-modal="true" onclick="if(event.target===this)App.closeModals()">
+    <div class="modal-card" style="max-width:460px;text-align:center">
+      <img id="shard-modal-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" style="width:84px;height:84px;object-fit:contain;margin-bottom:8px" alt="Decoded Data Shard" />
+      <h2 id="shard-modal-title" style="margin:0 0 8px;font-size:21px">Data Shard Decoded</h2>
+      <p id="shard-modal-body" style="color:var(--text-secondary);font-size:15px;line-height:1.55;margin:0 0 12px"></p>
+      <div style="font-family:var(--font-mono);font-size:13px;font-weight:700;color:var(--gold);margin-bottom:16px">+180 XP &middot; +95 CR</div>
+      <button type="button" class="btn btn-primary" onclick="App.closeModals()">Continue Exploring</button>
     </div>
   </div>
 
-  <!-- MODAL: TEACHER CONTROLS (Shift + T) -->
-  <div id="modal-teacher" class="modal-backdrop">
-    <div class="modal-card" style="max-width:500px">
+  <!-- MODAL: TEACHER CONTROLS -->
+  <div id="modal-teacher" class="modal-backdrop" role="dialog" aria-modal="true" onclick="if(event.target===this)App.closeModals()">
+    <div class="modal-card" style="max-width:520px">
       <div class="modal-head">
-        <div>
-          <div style="font-size:11px;font-weight:900;color:var(--magenta);letter-spacing:1px">CLASSROOM MANAGEMENT</div>
-          <div class="modal-title">🎓 Teacher Controls</div>
-        </div>
-        <button class="btn btn-sm" onclick="App.closeModals()">✕ Close</button>
+        <h2 class="modal-title">Teacher Controls</h2>
+        <button type="button" class="btn btn-sm" onclick="App.closeModals()">Close</button>
       </div>
-      <p style="font-size:12px;color:var(--text-dim);margin-top:0">Opened via <span class="kbd">Shift + T</span>.</p>
-      <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px">
-        <button class="btn btn-primary btn-sm" onclick="App.teacherToggleUnlockAll()">🔓 Toggle Unlock All</button>
-        <button class="btn btn-gold btn-sm" onclick="App.teacherGrantCredits()">💎 +1000 CR</button>
-        <button class="btn btn-magenta btn-sm" onclick="App.teacherResetSave()">🗑 Reset Progress</button>
+      <p style="font-size:14px;color:var(--text-secondary);margin:0 0 14px">Open anytime with <span class="kbd">Shift + T</span> or from the Mission Dossier footer.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+        <button type="button" class="btn btn-primary btn-sm" onclick="App.teacherToggleUnlockAll()">Toggle Unlock All</button>
+        <button type="button" class="btn btn-gold btn-sm" onclick="App.teacherGrantCredits()">+1000 Test CR</button>
+        <button type="button" class="btn btn-magenta btn-sm" onclick="App.teacherResetSave()">Reset Student Progress</button>
       </div>
-      <div style="font-size:11px;font-weight:900;color:var(--cyan);margin-bottom:6px">DIRECT JUMP TO DISTRICT:</div>
-      <div id="teacher-jump-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:7px"></div>
+      <h3 style="font-size:13px;color:var(--cyan);margin:0 0 8px">Jump Directly to District</h3>
+      <div id="teacher-jump-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
     </div>
   </div>
 

@@ -400,8 +400,8 @@ const District3 = (() => {
     SoundFX.rankUp();
     root.innerHTML = `
       <div class="panel-card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;flex:1;text-align:center">
-        <div style="font-size:12px;font-weight:900;color:var(--gold);letter-spacing:1.2px">REACTOR MILESTONE!</div>
         <h2 style="margin:0;font-size:24px">Draft a Holographic Foil Multiplier Card</h2>
+        <p style="margin:0;font-size:14px;color:var(--text-secondary)">Stack cards to multiply your score on every matching 8-bit solve.</p>
         <div class="choice-grid" style="max-width:720px;width:100%">
           ${picks.map(m => `
             <button class="foil-card" style="padding:18px;cursor:pointer" data-mod="${m.id}">

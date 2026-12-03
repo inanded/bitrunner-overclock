@@ -69,11 +69,8 @@ const District1 = (() => {
     root.innerHTML = `
       <div class="panel-card" style="display:flex;flex-direction:column;gap:12px;flex:1">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-          <div>
-            <div style="font-size:11px;font-weight:900;color:var(--cyan);letter-spacing:1px">STAGE 1 OF 3 • ANALOGUE VS DIGITAL OSCILLOSCOPE</div>
-            <h2 style="margin:2px 0 0;font-size:19px">Quantize the Continuous Wave into Digital Steps</h2>
-          </div>
-          <span class="mod-chip">Slide right to snap pink Analogue → cyan Digital</span>
+          <h2 style="margin:0;font-size:20px">Signal Quantizer Oscilloscope</h2>
+          <span class="mod-chip">Stage 1 of 3 &middot; Analogue vs. Digital</span>
         </div>
 
         <canvas id="d1-wave-cv" style="width:100%;height:230px;border-radius:14px;background:#040814;border:2px solid var(--border-subtle)"></canvas>
@@ -201,11 +198,8 @@ const District1 = (() => {
     root.innerHTML = `
       <div class="panel-card" style="display:flex;flex-direction:column;gap:10px;flex:1">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-          <div>
-            <div style="font-size:11px;font-weight:900;color:var(--magenta);letter-spacing:1px">STAGE 2 OF 3 • 60FPS FACTORY CONVEYOR SORTER</div>
-            <h2 style="margin:2px 0 0;font-size:18px">Route Each Crate to ANALOGUE or DIGITAL Chute!</h2>
-          </div>
-          <div style="font-size:12px;color:var(--gold);font-weight:800">Crate <span id="d1-cr-num">1</span> / ${CRATES.length}</div>
+          <h2 style="margin:0;font-size:20px">Route Each Crate to Analogue or Digital</h2>
+          <div style="font-size:13px;color:var(--gold);font-weight:700;font-family:var(--font-mono)">Crate <span id="d1-cr-num">1</span> / ${CRATES.length}</div>
         </div>
 
         <canvas id="d1-conv-cv" style="width:100%;height:265px;border-radius:15px;background:#050918;border:2px solid var(--border-subtle);cursor:pointer"></canvas>
