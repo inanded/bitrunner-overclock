@@ -213,11 +213,13 @@ const App = (() => {
     refreshTopBar();
     HubWorld.show();
     FX.confetti(40);
+    setTimeout(() => SoundFX.playVoice('welcome'), 220);
     FX.toast(`Welcome, ${st.callsign}!`, 'Fly around the 3D islands, talk to Prof. Volt, or launch District 01!', '#00f0ff');
   }
 
   // ==================== NAVIGATION ====================
   function goHub() {
+    SoundFX.stopVoice();
     if (activeDistrictModule && typeof activeDistrictModule.stop === 'function') activeDistrictModule.stop();
     activeDistrictModule = null;
     activeDistrictId = null;
@@ -254,13 +256,19 @@ const App = (() => {
     activeDistrictId = id;
     activeDistrictModule = mod;
     mod.start(body);
+    setTimeout(() => SoundFX.playVoice(`${id}_intro`), 180);
   }
 
   function finishDistrict(districtId, score, accuracy, extraStatsHtml = '') {
     const st = GameState.get();
     const res = GameState.completeDistrict(districtId, score, accuracy, st.proMode);
     refreshTopBar();
-    SoundFX.rankUp();
+    SoundFX.rankUp(false);
+    setTimeout(() => {
+      if (districtId === 'd6') SoundFX.playVoice('gigacore_win');
+      else if (res.rankedUp) SoundFX.playVoice('rank_up');
+      else SoundFX.playVoice('district_clear');
+    }, 260);
     FX.confetti(85);
 
     const info = GameState.DISTRICTS.find(d => d.id === districtId);

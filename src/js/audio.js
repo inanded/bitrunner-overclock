@@ -62,9 +62,15 @@ const SoundFX = (() => {
     return true;
   }
 
+  let activeVoice = null;
+
   function setMuted(val) {
     muted = !!val;
     if (masterGain && ctx) masterGain.gain.setTargetAtTime(muted ? 0 : 0.72, ctx.currentTime, 0.02);
+    if (muted && activeVoice) {
+      try { activeVoice.pause(); activeVoice.currentTime = 0; } catch {}
+      activeVoice = null;
+    }
   }
   function isMuted() { return muted; }
 
@@ -148,12 +154,39 @@ const SoundFX = (() => {
     }, m.ms);
   }
 
-  function playVoice(key) {
-    if (muted || !window.VOICE_CLIPS || !window.VOICE_CLIPS[key]) return;
+  function playClip(key, vol = 0.80) {
+    if (muted || !window.VOICE_CLIPS || !window.VOICE_CLIPS[key]) return null;
     try {
       const a = new Audio(window.VOICE_CLIPS[key]);
-      a.volume = 0.85;
+      a.volume = vol;
       a.play().catch(() => {});
+      return a;
+    } catch { return null; }
+  }
+
+  function playVoice(key) {
+    if (muted || !window.VOICE_CLIPS || !window.VOICE_CLIPS[key]) return;
+    if (activeVoice) {
+      try { activeVoice.pause(); activeVoice.currentTime = 0; } catch {}
+      activeVoice = null;
+    }
+    try {
+      const a = new Audio(window.VOICE_CLIPS[key]);
+      a.volume = 0.92;
+      activeVoice = a;
+      // Smoothly duck background synth music while announcer speaks!
+      if (musicGain && ctx && musicOn) {
+        musicGain.gain.setTargetAtTime(0.06, ctx.currentTime, 0.06);
+      }
+      const restore = () => {
+        if (activeVoice === a) activeVoice = null;
+        if (musicGain && ctx && musicOn) {
+          musicGain.gain.setTargetAtTime(0.20, ctx.currentTime, 0.14);
+        }
+      };
+      a.addEventListener('ended', restore, { once: true });
+      a.addEventListener('error', restore, { once: true });
+      a.play().catch(restore);
     } catch {}
   }
 
@@ -175,15 +208,17 @@ const SoundFX = (() => {
   }
 
   function jumpPad() {
+    if (playClip('sfx_jump_pad', 0.72)) return;
     tone(220, 0.28, 'sine', 0.24, 0, 880);
     tone(330, 0.24, 'triangle', 0.16, 0.04, 1320);
     noiseBurst(0.14, 0.08, 1200);
   }
 
   function gateSmash(streak = 1) {
-    tone(140, 0.14, 'sine', 0.30, 0, 48);
-    noiseBurst(0.08, 0.14, 3000);
+    playClip('sfx_gate_smash', 0.68);
+    tone(140, 0.14, 'sine', 0.26, 0, 48);
     combo(streak);
+    if (streak === 4) setTimeout(() => playVoice('overdrive'), 160);
   }
 
   function combo(streak = 1) {
@@ -220,19 +255,18 @@ const SoundFX = (() => {
     tone(1567.98, 0.26, 'sine', 0.15, 0.11);
   }
 
-  function rankUp() {
+  function rankUp(playVoiceLine = true) {
     [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50].forEach((f, i) =>
       tone(f, 0.45, 'triangle', 0.19, i * 0.06)
     );
-    playVoice('rank_up');
+    if (playVoiceLine) playVoice('rank_up');
   }
 
   function overflowShift() {
-    tone(110, 0.45, 'sawtooth', 0.18, 0, 440, null, 1800);
-    tone(220, 0.45, 'triangle', 0.22, 0.12, 880);
-    tone(523.25, 0.36, 'sine', 0.20, 0.42);
-    tone(783.99, 0.42, 'triangle', 0.22, 0.50);
-    playVoice('overflow');
+    playClip('sfx_overflow', 0.72);
+    tone(110, 0.45, 'sawtooth', 0.14, 0, 440, null, 1800);
+    tone(523.25, 0.36, 'sine', 0.18, 0.42);
+    setTimeout(() => playVoice('overflow'), 260);
   }
 
   function playNote4Bit(val, dur = 0.24, delay = 0) {
@@ -247,8 +281,16 @@ const SoundFX = (() => {
     if (ensure() && musicOn && !musicTimer) restartSequencer();
   }
 
+  function stopVoice() {
+    if (activeVoice) {
+      try { activeVoice.pause(); activeVoice.currentTime = 0; } catch {}
+      activeVoice = null;
+    }
+    if (musicGain && ctx && musicOn) musicGain.gain.setTargetAtTime(0.20, ctx.currentTime, 0.12);
+  }
+
   return {
-    unlock, setMuted, isMuted, setMusic, isMusicOn, setMood, playVoice,
+    unlock, setMuted, isMuted, setMusic, isMusicOn, setMood, playVoice, stopVoice,
     click, bitFlip, jumpPad, gateSmash, combo, multTick, success, softBump,
     patchBeam, shardPickup, rankUp, overflowShift, playNote4Bit
   };

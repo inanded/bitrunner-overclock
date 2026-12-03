@@ -1,3 +1,5 @@
 node_modules/
+.env
+.env.*
 assets/rendered/_test_*.webp
 .DS_Store

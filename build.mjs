@@ -81,4 +81,5 @@ console.log(`Built BITRUNNER // OVERCLOCK v2.0!`);
 console.log(`  Three.js + GLTFLoader bundle: ${(threeJs.length / 1024).toFixed(1)} KB`);
 console.log(`  Real 3D Blender GLB models:   ${Object.keys(glbAssets).length}`);
 console.log(`  2D Blender WebP UI icons:     ${Object.keys(assets).length}`);
+console.log(`  ElevenLabs MP3 audio clips:   ${Object.keys(voiceClips).length}`);
 console.log(`  Final standalone HTML size:   ${sizeKB} KB`);
