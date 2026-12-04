@@ -593,7 +593,11 @@ const District2 = (() => {
     running = false; paused = false;
     if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
     if (keyHandler) { window.removeEventListener('keydown', keyHandler); keyHandler = null; }
-    if (renderer) { renderer.dispose(); renderer = null; }
+    if (renderer) {
+      try { renderer.forceContextLoss(); } catch {}
+      renderer.dispose();
+      renderer = null;
+    }
   }
 
   function onProModeChanged() { if (phase === 'race') { refreshGateVisual(); renderControls(); } }

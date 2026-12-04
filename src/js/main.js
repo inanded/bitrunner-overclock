@@ -501,6 +501,7 @@ const App = (() => {
   // ==================== NPC DIALOGUE & SIDE QUESTS ====================
   function openNPC(npcId) {
     SoundFX.unlock(); SoundFX.click();
+    closeModals();
     const npc = GameState.NPCS.find(n => n.id === npcId);
     if (!npc) return;
     const st = GameState.get();
@@ -548,6 +549,7 @@ const App = (() => {
   // ==================== BINARY PLACE-VALUE GUIDE (BOTH DIRECTIONS!) ====================
   function openGuide() {
     SoundFX.unlock(); SoundFX.click();
+    closeModals();
     const pro = GameState.get().proMode;
     const body = document.getElementById('guide-modal-body');
     if (pro) {
@@ -592,6 +594,7 @@ const App = (() => {
   // ==================== BOT WORKSHOP ====================
   function openWorkshop() {
     SoundFX.unlock(); SoundFX.click();
+    closeModals();
     renderWorkshop();
     document.getElementById('modal-workshop').classList.add('open');
   }
@@ -647,6 +650,7 @@ const App = (() => {
   // ==================== RANK LADDER & PROGRESS REPORT ====================
   function openLeaderboard() {
     SoundFX.unlock(); SoundFX.click();
+    closeModals();
     const st = GameState.get(), rk = GameState.getRank(), lb = GameState.getLeaderboard();
     const myRow = lb.find(r => r.isPlayer);
     document.getElementById('lb-rank-banner').innerHTML = `
@@ -671,6 +675,7 @@ const App = (() => {
 
   function openDossier() {
     SoundFX.unlock(); SoundFX.click();
+    closeModals();
     const st = GameState.get(), rk = GameState.getRank();
     const mins = Math.max(1, Math.round((Date.now() - st.startTime) / 60000));
     const doneCount = GameState.DISTRICTS.filter(d => st.districts[d.id].completed).length;
@@ -768,6 +773,7 @@ const App = (() => {
 
   function openShardCodex() {
     SoundFX.unlock(); SoundFX.click();
+    closeModals();
     hideShardBanner();
     const st = GameState.get();
     document.getElementById('codex-count').textContent = `${st.collectedShards.length}/12`;
@@ -803,6 +809,7 @@ const App = (() => {
   }
 
   function openTeacherModal() {
+    closeModals();
     document.getElementById('teacher-jump-grid').innerHTML = GameState.DISTRICTS.map(d =>
       `<button type="button" class="btn btn-sm" onclick="App.teacherJump('${d.id}')">Level ${d.num}: ${d.name}</button>`
     ).join('');

@@ -1,16 +1,17 @@
-// LEVEL 6: 10–16 BIT GIGACORE MAINFRAME — Accurate Doubling Capacity Lesson, Tap-to-Add Decoding & Creator Sandbox
-// Removes misleading "Quantum"/"0xFFFF", adds 9-bit (0–511) doubling clarity, decouples overflow voice, and supports Enter!
+// LEVEL 6: 10–16 BIT GIGACORE MAINFRAME — Persistent Single-Context 3D Stage, Doubling Lesson & Creator Sandbox
+// Fixes WebGL context exhaustion (reuses 1 persistent WebGLRenderer across all 10 locks!) + clean Post-Game Victory Hub!
 
 const District6 = (() => {
   let root = null;
-  let mode = 'reboot'; // 'reboot' | 'endless' | 'sandbox'
+  let mode = 'reboot'; // 'reboot' | 'victory' | 'endless' | 'sandbox'
   let score = 0, streak = 0, correctCount = 0, totalCount = 0;
 
+  // Persistent single Three.js 3D Gigacore stage (created ONCE per reboot session — zero WebGL context leaks!)
   let renderer = null, scene = null, camera = null, rafId = null, clock = null;
-  let corePivot = null, rings3D = [], pulseShock = 0;
+  let corePivot = null, rings3D = [], coreLight = null, pulseShock = 0;
+  let activePhase = 1, activeBitLen = 8;
   let keyHandler = null;
 
-  // Includes 9-bit (0-511) so students see each single bit genuinely doubles total possible values!
   const CAPACITY_STEPS = [
     { bits: 4,  max: '15' },
     { bits: 8,  max: '255' },
@@ -34,7 +35,7 @@ const District6 = (() => {
   ];
   let lockIdx = 0, bits = [];
 
-  // Endless Overclock state
+  // Endless Challenge state
   let endScore = 0, endStreak = 0, endTarget = 42, endLen = 8, endBits = [];
 
   // Creator Sandbox state
@@ -47,20 +48,35 @@ const District6 = (() => {
     mode = 'reboot';
     score = 0; streak = 0; correctCount = 0; totalCount = 0;
     lockIdx = 0; bits = new Array(LOCKS[0].bitLen).fill(0);
+    stop3D();
     renderShell();
   }
 
-  function stop3D() {
-    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-    if (renderer) { renderer.dispose(); renderer = null; }
+  function clearKey() {
     if (keyHandler) { window.removeEventListener('keydown', keyHandler); keyHandler = null; }
+  }
+
+  function stop3D() {
+    clearKey();
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    if (renderer) {
+      try { renderer.forceContextLoss(); } catch {}
+      try { renderer.dispose(); } catch {}
+      renderer = null;
+    }
+    scene = null; camera = null; corePivot = null; rings3D = []; coreLight = null;
   }
   function stop() { stop3D(); }
 
   function setMode(m) {
     SoundFX.click(); stop3D(); mode = m;
     if (m === 'endless') { SoundFX.setMood('action'); nextEndless(); }
-    else { SoundFX.setMood(m === 'reboot' ? 'boss' : 'puzzle'); renderShell(); }
+    else if (m === 'reboot') {
+      lockIdx = 0; bits = new Array(LOCKS[0].bitLen).fill(0);
+      SoundFX.setMood('boss'); renderShell();
+    } else {
+      SoundFX.setMood('puzzle'); renderShell();
+    }
   }
 
   function updateMetrics() {
@@ -71,6 +87,11 @@ const District6 = (() => {
         { label: 'Width', val: `${cur.bitLen}-BIT`, color: 'var(--cyan)' },
         { label: 'Lock', val: `${Math.min(lockIdx + 1, LOCKS.length)}/${LOCKS.length}`, color: 'var(--magenta)' },
         { label: 'Score', val: score.toLocaleString(), color: 'var(--lime)' },
+      ]);
+    } else if (mode === 'victory') {
+      UI.setMetrics([
+        { label: 'Status', val: 'ALL CLEAR', color: 'var(--lime)' },
+        { label: 'Score', val: score.toLocaleString(), color: 'var(--gold)' },
       ]);
     } else if (mode === 'endless') {
       UI.setMetrics([
@@ -84,77 +105,104 @@ const District6 = (() => {
     }
   }
 
-  function init3DGigacore(mountEl, phase, bitLen) {
-    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-    if (renderer) { renderer.dispose(); renderer = null; }
-    if (!mountEl || !window.THREE) return;
-    scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x050816);
-    camera = new THREE.PerspectiveCamera(45, (mountEl.clientWidth || 720) / 145, 0.1, 100);
-    camera.position.set(0, 1.5, 6.2);
-    camera.lookAt(0, 1.45, 0);
-
-    renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(mountEl.clientWidth || 720, 145, false);
-    mountEl.innerHTML = '';
-    mountEl.appendChild(renderer.domElement);
-
-    scene.add(new THREE.HemisphereLight(0x99ddff, 0x220c44, 1.0));
-    const p1 = new THREE.PointLight(phase === 3 ? 0xffd166 : (phase === 2 ? 0xff3b9a : 0x00e8ff), 4, 22);
-    p1.position.set(4, 5, 5);
-    scene.add(p1);
-
-    corePivot = new THREE.Group();
-    GLBStore.load('d6_gigacore').then(m => {
-      m.scale.setScalar(1.05);
-      corePivot.add(m);
-    });
-    scene.add(corePivot);
-
-    rings3D = [];
-    const ringColors = [0x00e8ff, 0xff3b9a, 0xffd166];
-    for (let i = 0; i < 3; i++) {
+  // Updates existing 3D stage ring glow & light colour WITHOUT recreating WebGLRenderer!
+  function sync3DStageVisuals(phase, bitLen) {
+    activePhase = phase;
+    activeBitLen = bitLen;
+    if (coreLight) {
+      coreLight.color.setHex(phase === 3 ? 0xffd166 : (phase === 2 ? 0xff3b9a : 0x00e8ff));
+    }
+    rings3D.forEach((r, i) => {
       const lit = (i + 1) <= phase && bitLen >= 10;
-      const r = new THREE.Mesh(
-        new THREE.TorusGeometry(2.1 + i * 0.45, 0.055, 8, 40),
-        new THREE.MeshBasicMaterial({ color: ringColors[i], transparent: true, opacity: lit ? 0.92 : 0.18 })
-      );
-      r.position.y = 1.45;
-      r.rotation.set(0.6 * (i + 1), 0.4 * i, 0);
-      scene.add(r);
-      rings3D.push(r);
-    }
+      r.material.opacity = lit ? 0.92 : 0.18;
+    });
+  }
 
-    clock = new THREE.Clock();
-    function animate() {
-      if (!renderer) return;
-      rafId = requestAnimationFrame(animate);
-      const dt = Math.min(0.05, clock.getDelta());
-      const reduced = GameState.get().reducedMotion;
-      if (corePivot && !reduced) {
-        corePivot.rotation.y += (0.7 + phase * 0.35) * dt;
-        corePivot.position.y = Math.sin(performance.now() * 0.003) * 0.12;
-        if (pulseShock > 0) {
-          pulseShock = Math.max(0, pulseShock - dt * 2.5);
-          corePivot.scale.setScalar(1 + pulseShock * 0.25);
-        }
-      }
-      rings3D.forEach((r, idx) => {
-        if (!reduced) {
-          r.rotation.x += (0.5 + idx * 0.3) * dt;
-          r.rotation.y += (0.8 - idx * 0.2) * dt;
-        }
-      });
-      const w = mountEl.clientWidth || 720;
-      if (renderer.domElement.width !== w) {
-        camera.aspect = w / 145;
-        camera.updateProjectionMatrix();
-        renderer.setSize(w, 145, false);
-      }
-      renderer.render(scene, camera);
+  function ensure3DGigacore(mountEl, phase, bitLen) {
+    activePhase = phase;
+    activeBitLen = bitLen;
+    if (!mountEl) return;
+    // Reuse existing WebGLRenderer if still mounted!
+    if (renderer && mountEl.contains(renderer.domElement)) {
+      sync3DStageVisuals(phase, bitLen);
+      return;
     }
-    animate();
+    stop3D();
+    if (!window.THREE) return;
+    try {
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x050816);
+      camera = new THREE.PerspectiveCamera(45, (mountEl.clientWidth || 720) / 145, 0.1, 100);
+      camera.position.set(0, 1.5, 6.2);
+      camera.lookAt(0, 1.45, 0);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(mountEl.clientWidth || 720, 145, false);
+      renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); }, false);
+      mountEl.innerHTML = '';
+      mountEl.appendChild(renderer.domElement);
+
+      scene.add(new THREE.HemisphereLight(0x99ddff, 0x220c44, 1.0));
+      coreLight = new THREE.PointLight(phase === 3 ? 0xffd166 : (phase === 2 ? 0xff3b9a : 0x00e8ff), 4, 22);
+      coreLight.position.set(4, 5, 5);
+      scene.add(coreLight);
+
+      corePivot = new THREE.Group();
+      GLBStore.load('d6_gigacore').then(m => {
+        if (!corePivot) return;
+        m.scale.setScalar(1.05);
+        corePivot.add(m);
+      });
+      scene.add(corePivot);
+
+      rings3D = [];
+      const ringColors = [0x00e8ff, 0xff3b9a, 0xffd166];
+      for (let i = 0; i < 3; i++) {
+        const lit = (i + 1) <= phase && bitLen >= 10;
+        const r = new THREE.Mesh(
+          new THREE.TorusGeometry(2.1 + i * 0.45, 0.055, 8, 40),
+          new THREE.MeshBasicMaterial({ color: ringColors[i], transparent: true, opacity: lit ? 0.92 : 0.18 })
+        );
+        r.position.y = 1.45;
+        r.rotation.set(0.6 * (i + 1), 0.4 * i, 0);
+        scene.add(r);
+        rings3D.push(r);
+      }
+
+      clock = new THREE.Clock();
+      function animate() {
+        if (!renderer || !scene || !camera) return;
+        rafId = requestAnimationFrame(animate);
+        const dt = Math.min(0.05, clock.getDelta());
+        const reduced = GameState.get().reducedMotion;
+        if (corePivot && !reduced) {
+          corePivot.rotation.y += (0.7 + activePhase * 0.35) * dt;
+          corePivot.position.y = Math.sin(performance.now() * 0.003) * 0.12;
+          if (pulseShock > 0) {
+            pulseShock = Math.max(0, pulseShock - dt * 2.5);
+            corePivot.scale.setScalar(1 + pulseShock * 0.25);
+          }
+        }
+        rings3D.forEach((r, idx) => {
+          if (!reduced) {
+            r.rotation.x += (0.5 + idx * 0.3) * dt;
+            r.rotation.y += (0.8 - idx * 0.2) * dt;
+          }
+        });
+        const w = mountEl.clientWidth || 720;
+        if (renderer.domElement.width !== w) {
+          camera.aspect = w / 145;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, 145, false);
+        }
+        renderer.render(scene, camera);
+      }
+      animate();
+    } catch {
+      // Graceful non-WebGL fallback (never white-screens on low-end school GPUs!)
+      mountEl.innerHTML = `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#050816"><img src="${window.ASSETS.d6_gigacore}" style="height:120px;object-fit:contain" alt="Gigacore" /></div>`;
+    }
   }
 
   function renderCapacityStrip(activeBits) {
@@ -182,7 +230,7 @@ const District6 = (() => {
     const d6Done = GameState.get().districts.d6.completed || GameState.isTeacherUnlockAll();
     root.innerHTML = `
       <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
-        <button type="button" class="btn btn-sm ${mode === 'reboot' ? 'btn-gold' : ''}" onclick="District6.setMode('reboot')">10–16 Bit Gigacore Reboot</button>
+        <button type="button" class="btn btn-sm ${mode === 'reboot' || mode === 'victory' ? 'btn-gold' : ''}" onclick="District6.setMode('reboot')">10–16 Bit Gigacore Reboot</button>
         <button type="button" class="btn btn-sm ${mode === 'endless' ? 'btn-magenta' : ''}" ${d6Done ? '' : 'disabled'} onclick="District6.setMode('endless')">
           ${d6Done ? 'Endless Challenge' : '🔒 Endless Challenge (Finish Reboot)'}
         </button>
@@ -193,50 +241,71 @@ const District6 = (() => {
       <div id="d6-host" class="panel-card" style="flex:1;display:flex;flex-direction:column;gap:10px"></div>
     `;
     const host = document.getElementById('d6-host');
-    if (mode === 'reboot') renderReboot(host);
+    if (mode === 'reboot') mountRebootShell(host);
+    else if (mode === 'victory') renderVictoryHub(host);
     else if (mode === 'endless') renderEndless(host);
     else renderSandbox(host);
   }
 
-  function renderReboot(host, focusIdx = -1) {
-    if (keyHandler) { window.removeEventListener('keydown', keyHandler); keyHandler = null; }
+  // Mounts the persistent 3D container ONCE per reboot session; subsequent updates NEVER recreate WebGL!
+  function mountRebootShell(host) {
+    host.innerHTML = `
+      <div id="d6-3d-frame" style="position:relative;width:100%;height:145px;border-radius:14px;overflow:hidden;border:1.5px solid var(--border-subtle);background:#050816">
+        <div id="d6-3d-mount" style="width:100%;height:100%"></div>
+        <div style="position:absolute;top:12px;left:14px;pointer-events:none">
+          <div style="font-size:18px;font-weight:700">16-Bit Gigacore Mainframe</div>
+          <div id="d6-lock-title" style="font-size:13px;font-weight:600;color:var(--gold)"></div>
+        </div>
+        <div style="position:absolute;top:12px;right:14px;text-align:right;pointer-events:none;font-family:var(--font-mono)">
+          <div id="d6-lock-cap" style="font-size:13px;font-weight:700;color:var(--cyan)"></div>
+          <div id="d6-lock-pct" style="font-size:13px;font-weight:700;color:var(--lime)"></div>
+        </div>
+      </div>
+      <div id="d6-cap-strip"></div>
+      <div id="d6-learn-box" class="learn-strip" style="border-color:rgba(255,209,102,0.38);background:rgba(255,209,102,0.06)"></div>
+      <div id="d6-stage-area" style="display:flex;flex-direction:column;align-items:center;gap:10px"></div>
+    `;
+    const lk = LOCKS[lockIdx];
+    ensure3DGigacore(document.getElementById('d6-3d-mount'), lk.phase, lk.bitLen);
+    updateRebootStage();
+  }
+
+  function updateRebootStage(focusIdx = -1) {
+    clearKey();
+    updateMetrics();
     const lk = LOCKS[lockIdx];
     const pro = GameState.get().proMode;
     const maxCap = Math.pow(2, lk.bitLen) - 1;
     const curVal = UI.bitsToValue(bits);
     const diff = lk.val - curVal;
     const pct = Math.round((lockIdx / LOCKS.length) * 100);
-    // Gradual Scaffold Fade: keep live sum on Overflow + first 10-bit lock, then hide live sum on Locks 3+!
     const showLiveSum = !pro && lockIdx <= 1;
     const needClass = diff === 0 ? 'need-exact' : (diff < 0 ? 'need-over' : 'need-under');
     const needLabel = diff === 0 ? 'EXACT MATCH' : (diff > 0 ? `+${diff.toLocaleString()} more` : `Over by ${Math.abs(diff).toLocaleString()}`);
 
-    host.innerHTML = `
-      <div style="position:relative;width:100%;height:145px;border-radius:14px;overflow:hidden;border:1.5px solid ${lk.phase === 3 ? 'var(--gold)' : 'var(--border-subtle)'};background:#050816">
-        <div id="d6-3d-mount" style="width:100%;height:100%"></div>
-        <div style="position:absolute;top:12px;left:14px;pointer-events:none">
-          <div style="font-size:18px;font-weight:700">16-Bit Gigacore Mainframe</div>
-          <div style="font-size:13px;font-weight:600;color:var(--gold)">${lk.title}</div>
-        </div>
-        <div style="position:absolute;top:12px;right:14px;text-align:right;pointer-events:none;font-family:var(--font-mono)">
-          <div style="font-size:13px;font-weight:700;color:var(--cyan)">${lk.bitLen}-BIT &middot; MAX ${maxCap.toLocaleString()}</div>
-          <div style="font-size:13px;font-weight:700;color:var(--lime)">REBOOT ${pct}%</div>
-        </div>
-      </div>
+    const frame = document.getElementById('d6-3d-frame');
+    if (frame) frame.style.borderColor = lk.phase === 3 ? 'var(--gold)' : 'var(--border-subtle)';
+    const tEl = document.getElementById('d6-lock-title');
+    if (tEl) tEl.textContent = lk.title;
+    const cEl = document.getElementById('d6-lock-cap');
+    if (cEl) cEl.textContent = `${lk.bitLen}-BIT · MAX ${maxCap.toLocaleString()}`;
+    const pEl = document.getElementById('d6-lock-pct');
+    if (pEl) pEl.textContent = `REBOOT ${pct}%`;
 
-      ${renderCapacityStrip(lk.bitLen)}
+    sync3DStageVisuals(lk.phase, lk.bitLen);
 
-      <div class="learn-strip" style="border-color:rgba(255,209,102,0.38);background:rgba(255,209,102,0.06)">
-        <span>${lk.kind === 'overflow'
-          ? '<strong>Why 8 Bits Isn\'t Enough:</strong> Adding all 8 bits (128+64+32+16+8+4+2+1) only reaches <strong>255</strong> (256 values starting from 0). Turn all 8 switches ON to see an <strong>8-Bit Overflow</strong> — then add extra bits!'
-          : '<strong>Why Extra Bits Matter:</strong> Every single bit added on the left <strong>doubles</strong> how many numbers a computer can represent (starting from 0: 8-bit = 0–255, 9-bit = 0–511, 10-bit = 0–1,023). Use the colour-grouped 4-bit nibbles and the Biggest-First trick!'}</span>
-      </div>
+    const capStrip = document.getElementById('d6-cap-strip');
+    if (capStrip) capStrip.innerHTML = renderCapacityStrip(lk.bitLen);
 
-      <div id="d6-stage-area" style="display:flex;flex-direction:column;align-items:center;gap:10px"></div>
-    `;
+    const learnBox = document.getElementById('d6-learn-box');
+    if (learnBox) {
+      learnBox.innerHTML = `<span>${lk.kind === 'overflow'
+        ? '<strong>Why 8 Bits Isn\'t Enough:</strong> Adding all 8 bits (128+64+32+16+8+4+2+1) only reaches <strong>255</strong> (256 values starting from 0). Turn all 8 switches ON to see an <strong>8-Bit Overflow</strong> — then add extra bits!'
+        : '<strong>Why Extra Bits Matter:</strong> Every single bit added on the left <strong>doubles</strong> how many numbers a computer can represent (starting from 0: 8-bit = 0–255, 9-bit = 0–511, 10-bit = 0–1,023). Use the colour-grouped 4-bit nibbles and the Biggest-First trick!'}</span>`;
+    }
 
-    init3DGigacore(document.getElementById('d6-3d-mount'), lk.phase, lk.bitLen);
     const area = document.getElementById('d6-stage-area');
+    if (!area) return;
 
     if (lk.kind === 'overflow') {
       const allOn = curVal === 255;
@@ -260,11 +329,10 @@ const District6 = (() => {
       `;
       UI.renderBitBoard(document.getElementById('d6-bits'), {
         bits, showWeights: true, compact: true, nibbleGroups: true, focusIdx,
-        onToggle: (i) => { bits[i] = bits[i] ? 0 : 1; renderReboot(host, i); }
+        onToggle: (i) => { bits[i] = bits[i] ? 0 : 1; updateRebootStage(i); }
       });
-      document.getElementById('d6-max8')?.addEventListener('click', () => { bits = new Array(8).fill(1); SoundFX.bitFlip(true, 7); renderReboot(host); });
+      document.getElementById('d6-max8')?.addEventListener('click', () => { bits = new Array(8).fill(1); SoundFX.bitFlip(true, 7); updateRebootStage(); });
       document.getElementById('d6-expand-btn').addEventListener('click', (e) => {
-        // ONLY here do we pass speakOverflow = true!
         SoundFX.overflowShift(true); pulseShock = 1.0;
         FX.burstEl(e.currentTarget, ['#ffd166', '#00e8ff', '#ff3b9a'], 42); FX.shake(6);
         score += Math.round(250 * (pro ? 2 : 1)); correctCount++; totalCount++; GameState.recordSkill('largeBin', true);
@@ -289,7 +357,7 @@ const District6 = (() => {
         <div id="d6-diag" class="diag-bar" style="width:100%">
           <span>${showLiveSum
             ? `Active Sum: <strong style="font-family:var(--font-mono);color:var(--cyan)">${UI.formatBreakdown(bits)} = ${curVal.toLocaleString()}</strong>`
-            : (pro ? 'PRO 2× Mode: Place values hidden for top 8 bits — calculate and submit!' : 'Flip the switches that add up to the target, then click Check Answer [Enter]!')}</span>
+            : (pro ? 'PRO 2× Mode: Place values hidden — calculate mentally and submit!' : 'Flip the switches that add up to the target, then click Check Answer [Enter]!')}</span>
           <div style="display:flex;gap:8px">
             <button type="button" class="btn btn-sm" id="d6-clear">Reset 0s</button>
             <button type="button" class="btn ${showLiveSum && diff === 0 ? 'btn-lime' : 'btn-gold'}" id="d6-submit">Check Answer [Enter]</button>
@@ -298,7 +366,7 @@ const District6 = (() => {
       `;
       UI.renderBitBoard(document.getElementById('d6-bits'), {
         bits, showWeights: !pro, compact: true, nibbleGroups: true, focusIdx,
-        onToggle: (i) => { bits[i] = bits[i] ? 0 : 1; renderReboot(host, i); }
+        onToggle: (i) => { bits[i] = bits[i] ? 0 : 1; updateRebootStage(i); }
       });
       const doSubmit = (eBtn) => {
         totalCount++;
@@ -317,7 +385,7 @@ const District6 = (() => {
           d.querySelector('span').innerHTML = `Your switches add up to <strong>${UI.bitsToValue(bits).toLocaleString()}</strong> (${UI.formatBreakdown(bits)}) — needs <strong>${df > 0 ? `+${df.toLocaleString()} more` : `${Math.abs(df).toLocaleString()} less`}</strong>.`;
         }
       };
-      document.getElementById('d6-clear').addEventListener('click', () => { bits = new Array(lk.bitLen).fill(0); SoundFX.click(); renderReboot(host); });
+      document.getElementById('d6-clear').addEventListener('click', () => { bits = new Array(lk.bitLen).fill(0); SoundFX.click(); updateRebootStage(); });
       document.getElementById('d6-submit').addEventListener('click', (e) => doSubmit(e.currentTarget));
       keyHandler = (e) => {
         if (e.key === 'Enter' && !document.querySelector('.modal-backdrop.open')) {
@@ -362,24 +430,43 @@ const District6 = (() => {
     }
   }
 
+  function renderVictoryHub(host) {
+    host.innerHTML = `
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;flex:1;padding:18px 10px">
+        <img src="${window.ASSETS.d6_gigacore}" style="width:96px;height:96px;object-fit:contain" alt="Gigacore Complete" />
+        <div>
+          <h2 style="margin:0 0 6px;font-size:26px;color:var(--gold)">16-Bit Gigacore Rebooted!</h2>
+          <p style="margin:0;font-size:15px;color:var(--text-secondary);max-width:520px">Brilliant binary work! You have mastered 4-bit, 8-bit, 10-bit, 12-bit, and 16-bit binary — and unlocked both bonus post-game modes below.</p>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+          <button type="button" class="btn btn-gold" onclick="App.openDossier()">Open My Final Report</button>
+          <button type="button" class="btn btn-magenta" onclick="District6.setMode('endless')">Play Endless Challenge</button>
+          <button type="button" class="btn btn-primary" onclick="District6.setMode('sandbox')">Open Pixel &amp; Sound Sandbox</button>
+          <button type="button" class="btn" onclick="App.goHub()">Return to 3D Map</button>
+        </div>
+      </div>
+    `;
+  }
+
   function advanceLock() {
     const prevLen = LOCKS[lockIdx].bitLen;
     lockIdx++;
     if (lockIdx >= LOCKS.length) {
       stop3D();
+      mode = 'victory';
       const extra = `<div style="margin-top:8px;padding:9px 12px;border-radius:10px;background:rgba(163,247,27,0.14);color:#d9ff8f;font-weight:700;font-size:13px;text-align:center">Unlocked: Endless Challenge &amp; Pixel/Sound Creator Sandbox!</div>`;
       App.finishDistrict('d6', score, totalCount > 0 ? correctCount / totalCount : 1, extra);
       lockIdx = 0; bits = new Array(LOCKS[0].bitLen).fill(0);
+      renderShell();
       return;
     }
     const nextLen = LOCKS[lockIdx].bitLen;
     bits = new Array(nextLen).fill(0);
     if (nextLen > prevLen && prevLen >= 10) {
-      // SFX only on 12-bit / 16-bit upgrades (don't announce 10-bit!)
       SoundFX.overflowShift(false);
       FX.toast(`UPGRADED TO ${nextLen}-BIT!`, `Max capacity is now ${(Math.pow(2, nextLen) - 1).toLocaleString()}!`, '#ffd166');
     }
-    renderShell();
+    updateRebootStage();
   }
 
   // ==================== ENDLESS CHALLENGE ====================
@@ -503,7 +590,10 @@ const District6 = (() => {
     });
   }
 
-  function onProModeChanged() { renderShell(); }
+  function onProModeChanged() {
+    if (mode === 'reboot') updateRebootStage();
+    else renderShell();
+  }
 
   return { start, stop, setMode, onProModeChanged };
 })();

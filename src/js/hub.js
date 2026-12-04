@@ -116,6 +116,8 @@ const HubWorld = (() => {
     window.addEventListener('keyup', onKeyUp);
 
     const dom = renderer.domElement;
+    dom.addEventListener('webglcontextlost', (e) => { e.preventDefault(); }, false);
+    dom.addEventListener('webglcontextrestored', () => { resize(); }, false);
     dom.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
