@@ -74,6 +74,7 @@ const HubWorld = (() => {
   let clickableMeshes = [];
   let raycaster = null;
   const projVec = new THREE.Vector3();
+  let unlockAnim = null; // { fromIsl, toIsl, p, beamOrb, shattered, shards: [] }
 
   function getNextLevelId() {
     const st = GameState.get();
@@ -577,14 +578,74 @@ const HubWorld = (() => {
       if (botMesh) botMesh.rotation.x = Math.min(1, Math.hypot(bot.vx, bot.vz) / 11) * 0.18;
     }
 
-    // Smooth 3rd-person camera framing both Bot and surrounding islands clearly
-    const tcx = bot.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist;
-    const tcy = bot.y + Math.sin(camPitch) * camDist + 2.2;
-    const tcz = bot.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist;
-    camera.position.x += (tcx - camera.position.x) * Math.min(1, 6 * dt);
-    camera.position.y += (tcy - camera.position.y) * Math.min(1, 6 * dt);
-    camera.position.z += (tcz - camera.position.z) * Math.min(1, 6 * dt);
-    camera.lookAt(bot.x * 0.82, bot.y + 1.0, bot.z * 0.82);
+    // Smooth 3rd-person camera (or Cinematic Bridge Unlock camera!)
+    if (unlockAnim) {
+      const a = unlockAnim;
+      a.p += dt;
+      const midX = (a.fromIsl.x + a.toIsl.x) * 0.5;
+      const midY = (a.fromIsl.y + a.toIsl.y) * 0.5 + 1.5;
+      const midZ = (a.fromIsl.z + a.toIsl.z) * 0.5;
+      const focusX = a.p < 1.25 ? midX : a.toIsl.x;
+      const focusY = a.p < 1.25 ? midY : a.toIsl.y + 1.6;
+      const focusZ = a.p < 1.25 ? midZ : a.toIsl.z;
+      camera.position.x += ((focusX + 10) - camera.position.x) * Math.min(1, 4.5 * dt);
+      camera.position.y += ((focusY + 11) - camera.position.y) * Math.min(1, 4.5 * dt);
+      camera.position.z += ((focusZ + 12) - camera.position.z) * Math.min(1, 4.5 * dt);
+      camera.lookAt(focusX, focusY, focusZ);
+
+      // Phase 1 (0..1.15s): Golden energy comet surges from completed island to newly unlocked island!
+      if (a.p <= 1.15) {
+        const u = Math.min(1, a.p / 1.15);
+        a.beamOrb.position.set(
+          a.fromIsl.x + (a.toIsl.x - a.fromIsl.x) * u,
+          a.fromIsl.y + (a.toIsl.y - a.fromIsl.y) * u + 0.9 + Math.sin(u * Math.PI) * 1.4,
+          a.fromIsl.z + (a.toIsl.z - a.fromIsl.z) * u
+        );
+      } else if (!a.shattered) {
+        // Phase 2: Impact! Shatter lock dome into 28 flying 3D neon shards!
+        a.shattered = true;
+        scene.remove(a.beamOrb);
+        SoundFX.gateSmash(5);
+        FX.confetti(60);
+        FX.toast(`${a.toIsl.shortTag} UNLOCKED!`, `${a.toIsl.label} is now online — click to launch!`, a.toIsl.hex);
+        const sm = new THREE.MeshBasicMaterial({ color: a.toIsl.color });
+        for (let i = 0; i < 28; i++) {
+          const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), sm);
+          s.position.set(a.toIsl.x, a.toIsl.y + 1.8, a.toIsl.z);
+          scene.add(s);
+          a.shards.push({
+            m: s,
+            vx: (Math.random() - 0.5) * 14,
+            vy: 3 + Math.random() * 9,
+            vz: (Math.random() - 0.5) * 14,
+            life: 1.0
+          });
+        }
+        // Smoothly hop player bot over to the newly unlocked island!
+        flyToDistrict(a.toIsl.id, false);
+      }
+
+      for (let i = a.shards.length - 1; i >= 0; i--) {
+        const sh = a.shards[i];
+        sh.m.position.x += sh.vx * dt; sh.m.position.y += sh.vy * dt; sh.m.position.z += sh.vz * dt;
+        sh.vy -= 14 * dt; sh.m.rotation.x += 5 * dt; sh.m.rotation.y += 5 * dt;
+        sh.life -= 0.9 * dt; sh.m.scale.setScalar(Math.max(0.01, sh.life));
+        if (sh.life <= 0) { scene.remove(sh.m); a.shards.splice(i, 1); }
+      }
+      if (a.p > 2.6) {
+        a.shards.forEach(s => scene.remove(s.m));
+        unlockAnim = null;
+        refreshLabelStates();
+      }
+    } else {
+      const tcx = bot.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist;
+      const tcy = bot.y + Math.sin(camPitch) * camDist + 2.2;
+      const tcz = bot.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist;
+      camera.position.x += (tcx - camera.position.x) * Math.min(1, 6 * dt);
+      camera.position.y += (tcy - camera.position.y) * Math.min(1, 6 * dt);
+      camera.position.z += (tcz - camera.position.z) * Math.min(1, 6 * dt);
+      camera.lookAt(bot.x * 0.82, bot.y + 1.0, bot.z * 0.82);
+    }
 
     // Animate Next-Level Golden Down-Arrow Marker
     const nextIsl = islandMap[getNextLevelId()];
@@ -597,7 +658,7 @@ const HubWorld = (() => {
     const st = GameState.get();
     ISLANDS.forEach((isl) => {
       const vis = islandVisuals[isl.id]; if (!vis) return;
-      const un = isl.id === 'workshop' || GameState.isDistrictUnlocked(isl.id);
+      const un = isl.id === 'workshop' || (GameState.isDistrictUnlocked(isl.id) && !(unlockAnim && !unlockAnim.shattered && unlockAnim.toIsl.id === isl.id));
       const done = isl.id !== 'workshop' && st.districts[isl.id]?.completed;
       vis.lockDome.visible = !un;
       if (!un) vis.lockDome.rotation.y += 0.45 * dt;
@@ -741,5 +802,24 @@ const HubWorld = (() => {
     if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
   }
 
-  return { init, show, hide, flyToDistrict, syncBotSkin, renderQuickBar, refreshLabelStates };
+  function playUnlockCinematic(fromId, toId) {
+    const fromIsl = islandMap[fromId], toIsl = islandMap[toId];
+    if (!fromIsl || !toIsl || !scene) return;
+    if (unlockAnim) {
+      if (unlockAnim.beamOrb) scene.remove(unlockAnim.beamOrb);
+      unlockAnim.shards.forEach(s => scene.remove(s.m));
+    }
+    const beamOrb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.62, 14, 12),
+      new THREE.MeshBasicMaterial({ color: 0xffd166 })
+    );
+    const beamLight = new THREE.PointLight(0xffd166, 5, 16);
+    beamOrb.add(beamLight);
+    beamOrb.position.set(fromIsl.x, fromIsl.y + 1.0, fromIsl.z);
+    scene.add(beamOrb);
+    SoundFX.overflowShift();
+    unlockAnim = { fromIsl, toIsl, p: 0, beamOrb, shattered: false, shards: [] };
+  }
+
+  return { init, show, hide, flyToDistrict, playUnlockCinematic, syncBotSkin, renderQuickBar, refreshLabelStates };
 })();

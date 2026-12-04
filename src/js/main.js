@@ -23,7 +23,7 @@ const Icons = (() => {
 const UI = (() => {
   function renderBitBoard(container, opts) {
     const {
-      bits, onToggle, showWeights = true, compact = false, keyHints = true, nibbleGroups = false
+      bits, onToggle, showWeights = true, compact = false, keyHints = true, nibbleGroups = false, guideIdx = -1
     } = opts;
     const n = bits.length;
     const swOn = window.ASSETS.switch_on;
@@ -38,12 +38,13 @@ const UI = (() => {
       const bitPos = n - 1 - i;
       const weight = Math.pow(2, bitPos);
       const isOn = bits[i] === 1;
+      const isGuided = guideIdx === i;
       const col = document.createElement('button');
       col.type = 'button';
       const addGap = nibbleGroups && i < n - 1 && (bitPos % 4 === 0);
-      col.className = `bit-col${isOn ? ' on' : ''}${compact || n > 8 ? ' compact' : ''}${addGap ? ' nibble-gap' : ''}`;
+      col.className = `bit-col${isOn ? ' on' : ''}${isGuided ? ' guided' : ''}${compact || n > 8 ? ' compact' : ''}${addGap ? ' nibble-gap' : ''}`;
       col.setAttribute('aria-pressed', isOn ? 'true' : 'false');
-      if (nibbleGroups && !isOn) {
+      if (nibbleGroups && !isOn && !isGuided) {
         const gIdx = Math.floor(bitPos / 4) % nibbleColors.length;
         col.style.borderColor = nibbleColors[gIdx] + '55';
       }
@@ -51,7 +52,7 @@ const UI = (() => {
         <div class="bit-weight${showWeights ? '' : ' hidden-hint'}">${showWeights ? weight.toLocaleString() : '?'}</div>
         <img src="${isOn ? swOn : swOff}" alt="${isOn ? 'Switch ON (1)' : 'Switch OFF (0)'}" />
         <div class="bit-digit">${isOn ? '1' : '0'}</div>
-        ${keyHints && n <= 8 ? `<div class="bit-key">[${i + 1}]</div>` : ''}
+        ${isGuided ? `<div class="bit-guide-tag">TRY</div>` : (keyHints && n <= 8 ? `<div class="bit-key">[${i + 1}]</div>` : '')}
       `;
       col.addEventListener('click', () => {
         SoundFX.bitFlip(!isOn, bitPos);
@@ -337,7 +338,7 @@ const App = (() => {
     const info = GameState.DISTRICTS.find(d => d.id === districtId);
     const pct = Math.round(accuracy * 100);
     const nextBtn = res.unlockedNext
-      ? `<button type="button" class="btn btn-primary" onclick="App.launchDistrict('${res.unlockedNext.id}')">${Icons.svg('play')} Next: Level ${res.unlockedNext.num}</button>`
+      ? `<button type="button" class="btn btn-primary" onclick="App.goHubWithUnlock('${districtId}','${res.unlockedNext.id}')">${Icons.svg('play')} Unlock Level ${res.unlockedNext.num} in 3D</button>`
       : (districtId === 'd6'
         ? `<button type="button" class="btn btn-gold" onclick="App.openDossier()">Open Final Mission Dossier</button>`
         : `<button type="button" class="btn btn-primary" onclick="App.goHub()">Return to 3D World</button>`);
@@ -603,20 +604,26 @@ const App = (() => {
     document.getElementById('modal-shard').classList.add('open');
   }
 
+  function goHubWithUnlock(fromId, toId) {
+    goHub();
+    HubWorld.playUnlockCinematic(fromId, toId);
+  }
+
   // ==================== TEACHER CONTROLS ====================
   function openTeacherModal() {
     document.getElementById('teacher-jump-grid').innerHTML = GameState.DISTRICTS.map(d =>
-      `<button type="button" class="btn btn-sm" onclick="App.teacherJump('${d.id}')">0${d.num} ${d.name}</button>`
+      `<button type="button" class="btn btn-sm" onclick="App.teacherJump('${d.id}')">Level ${d.num}: ${d.name}</button>`
     ).join('');
     document.getElementById('modal-teacher').classList.add('open');
   }
   function teacherToggleUnlockAll() {
-    const st = GameState.get(); st.teacherUnlockAll = !st.teacherUnlockAll; GameState.save();
+    const next = !GameState.isTeacherUnlockAll();
+    GameState.setTeacherUnlockAll(next);
     HubWorld.renderQuickBar();
-    FX.toast('Teacher Controls', st.teacherUnlockAll ? 'All 6 districts unlocked.' : 'Progressive unlock restored.', '#ff3b9a');
+    FX.toast('Teacher Controls (This Session Only)', next ? 'All 6 levels temporarily unlocked for demo.' : 'Strict Level 1→6 progression restored.', '#ff3b9a');
   }
   function teacherGrantCredits() { GameState.addRewards(0, 1000); refreshTopBar(); FX.toast('Teacher Controls', '+1,000 test credits added.', '#ffd166'); }
-  function teacherJump(id) { GameState.get().teacherUnlockAll = true; GameState.save(); launchDistrict(id); }
+  function teacherJump(id) { GameState.setTeacherUnlockAll(true); launchDistrict(id); }
   function teacherResetSave() {
     if (!resetArmed) {
       resetArmed = true;
@@ -632,7 +639,7 @@ const App = (() => {
   return {
     init, registerDistrict, refreshTopBar, toggleProMode, toggleMusic, toggleMute, toggleMotion,
     randomizeCallsign, onSelectCallsign, finishOnboard,
-    goHub, launchDistrict, beginDistrictNow, finishDistrict,
+    goHub, goHubWithUnlock, launchDistrict, beginDistrictNow, finishDistrict,
     openNPC, claimNPCQuest, openGuide,
     openWorkshop, buySkin, equipSkin, buyTrail, equipTrail,
     openLeaderboard, openDossier, updateFirstName, showShardFact,

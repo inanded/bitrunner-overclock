@@ -1,7 +1,8 @@
 // BITRUNNER // OVERCLOCK v2.0 — Game State, Ranks, NPC Side Quests, 12 Data Shards & School-Safe Callsigns
 
 const GameState = (() => {
-  const SAVE_KEY = 'bitrunner_overclock_v2';
+  const SAVE_KEY = 'bitrunner_overclock_v3';
+  let sessionTeacherUnlockAll = false;
 
   const CALLSIGN_PREFIXES = [
     'Neon', 'Cyber', 'Hyper', 'Pixel', 'Turbo', 'Quantum', 'Pulse', 'Nova',
@@ -322,7 +323,14 @@ const GameState = (() => {
   }
 
   function isDistrictUnlocked(id) {
-    return state.teacherUnlockAll || !!(state.districts[id] && state.districts[id].unlocked);
+    return sessionTeacherUnlockAll || !!(state.districts[id] && state.districts[id].unlocked);
+  }
+
+  function setTeacherUnlockAll(val) {
+    sessionTeacherUnlockAll = !!val;
+  }
+  function isTeacherUnlockAll() {
+    return sessionTeacherUnlockAll;
   }
 
   function getLeaderboard() {
@@ -344,6 +352,6 @@ const GameState = (() => {
   return {
     CALLSIGN_PREFIXES, CALLSIGN_NOUNS, RANKS, BOT_SKINS, TRAILS, DISTRICTS, HUB_SHARDS, NPCS,
     get, save, resetAll, getRank, addRewards, recordSkill, completeDistrict,
-    collectShard, claimQuest, isDistrictUnlocked, getLeaderboard, getVerificationCode
+    collectShard, claimQuest, isDistrictUnlocked, setTeacherUnlockAll, isTeacherUnlockAll, getLeaderboard, getVerificationCode
   };
 })();

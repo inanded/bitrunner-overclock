@@ -1,5 +1,5 @@
-// DISTRICT 06: GIGACORE REBOOT v2.0 — REAL-TIME 3D THREE.JS QUANTUM MAINFRAME FINALE + ENDLESS OVERCLOCK + SANDBOX!
-// Teaches LARGER BINARY NUMBERS (10-Bit, 12-Bit & 16-Bit: 256 → 32,768) with 4-bit Nibble Colour-Chunking!
+// LEVEL 6: GIGACORE REBOOT — Real-Time 3D Three.js Quantum Mainframe + 10/12/16-Bit Capacity Lesson
+// Teaches why adding bits doubles capacity (8-bit overflow -> 10-bit -> 12-bit -> 16-bit) + Endless Arena & Creator Sandbox!
 
 const District6 = (() => {
   let root = null;
@@ -10,17 +10,25 @@ const District6 = (() => {
   let renderer = null, scene = null, camera = null, rafId = null, clock = null;
   let corePivot = null, rings3D = [], pulseShock = 0;
 
+  const CAPACITY_STEPS = [
+    { bits: 4,  max: '15' },
+    { bits: 8,  max: '255' },
+    { bits: 10, max: '1,023' },
+    { bits: 12, max: '4,095' },
+    { bits: 16, max: '65,535' },
+  ];
+
   const LOCKS = [
-    { phase: 1, bitLen: 8,  val: 300,   kind: 'overflow', title: '8-BIT BUS OVERFLOW DETECTED!', hint: 'Max out all 8 bits (255). Can 8 bits reach 300?' },
-    { phase: 1, bitLen: 10, val: 300,   kind: 'd2b', title: 'PHASE 1 • 10-BIT RING (256 & 512 ONLINE)', hint: '300 = 256 + 32 + 8 + 4!' },
-    { phase: 1, bitLen: 10, val: 515,   kind: 'd2b', title: 'PHASE 1 • 10-BIT RING', hint: '515 = 512 + 2 + 1!' },
-    { phase: 1, bitLen: 10, val: 768,   kind: 'b2d', title: 'PHASE 1 • DECODE 10-BIT SIGNAL', hint: 'Add 512 + 256!' },
-    { phase: 2, bitLen: 12, val: 1028,  kind: 'd2b', title: 'PHASE 2 • 12-BIT RING (1024 & 2048 ONLINE)', hint: '1028 = 1024 + 4!' },
-    { phase: 2, bitLen: 12, val: 2304,  kind: 'd2b', title: 'PHASE 2 • 12-BIT RING', hint: '2304 = 2048 + 256!' },
-    { phase: 2, bitLen: 12, val: 3073,  kind: 'b2d', title: 'PHASE 2 • DECODE 12-BIT SIGNAL', hint: '2048 + 1024 + 1!' },
-    { phase: 3, bitLen: 16, val: 4608,  kind: 'd2b', title: 'PHASE 3 • 16-BIT OVERCLOCK (MAX 65,535!)', hint: '4608 = 4096 + 512!' },
-    { phase: 3, bitLen: 16, val: 17408, kind: 'd2b', title: 'PHASE 3 • 16-BIT OVERCLOCK', hint: '17408 = 16384 + 1024!' },
-    { phase: 3, bitLen: 16, val: 33025, kind: 'd2b', title: 'FINAL LOCK • 16-BIT QUANTUM REBOOT!', hint: '33025 = 32768 + 256 + 1!' },
+    { phase: 1, bitLen: 8,  val: 300,   kind: 'overflow', title: '8-Bit Bus Overflow Check (Can 8 Bits Hold 300?)', hint: 'Turn all 8 bits ON (128+64+32+16+8+4+2+1 = 255). Notice 255 is still less than 300!' },
+    { phase: 1, bitLen: 10, val: 300,   kind: 'd2b', title: 'Phase 1 · 10-Bit Ring (256 & 512 Online)', hint: '300 = 256 + 32 + 8 + 4' },
+    { phase: 1, bitLen: 10, val: 515,   kind: 'd2b', title: 'Phase 1 · 10-Bit Ring', hint: '515 = 512 + 2 + 1' },
+    { phase: 1, bitLen: 10, val: 768,   kind: 'b2d', title: 'Phase 1 · Decode 10-Bit Signal', hint: 'Add 512 + 256' },
+    { phase: 2, bitLen: 12, val: 1028,  kind: 'd2b', title: 'Phase 2 · 12-Bit Ring (1,024 & 2,048 Online)', hint: '1,028 = 1,024 + 4' },
+    { phase: 2, bitLen: 12, val: 2304,  kind: 'd2b', title: 'Phase 2 · 12-Bit Ring', hint: '2,304 = 2,048 + 256' },
+    { phase: 2, bitLen: 12, val: 3073,  kind: 'b2d', title: 'Phase 2 · Decode 12-Bit Signal', hint: '2,048 + 1,024 + 1' },
+    { phase: 3, bitLen: 16, val: 4608,  kind: 'd2b', title: 'Phase 3 · 16-Bit Overclock (Max 65,535)', hint: '4,608 = 4,096 + 512' },
+    { phase: 3, bitLen: 16, val: 17408, kind: 'd2b', title: 'Phase 3 · 16-Bit Overclock', hint: '17,408 = 16,384 + 1,024' },
+    { phase: 3, bitLen: 16, val: 33025, kind: 'd2b', title: 'Final Lock · 16-Bit Quantum Reboot', hint: '33,025 = 32,768 + 256 + 1' },
   ];
   let lockIdx = 0, bits = [];
 
@@ -78,18 +86,18 @@ const District6 = (() => {
     if (!mountEl || !window.THREE) return;
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x050816);
-    camera = new THREE.PerspectiveCamera(45, (mountEl.clientWidth || 720) / 165, 0.1, 100);
+    camera = new THREE.PerspectiveCamera(45, (mountEl.clientWidth || 720) / 160, 0.1, 100);
     camera.position.set(0, 1.5, 6.2);
     camera.lookAt(0, 1.45, 0);
 
     renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(mountEl.clientWidth || 720, 165, false);
+    renderer.setSize(mountEl.clientWidth || 720, 160, false);
     mountEl.innerHTML = '';
     mountEl.appendChild(renderer.domElement);
 
     scene.add(new THREE.HemisphereLight(0x99ddff, 0x220c44, 1.0));
-    const p1 = new THREE.PointLight(phase === 3 ? 0xffd166 : (phase === 2 ? 0xff2e93 : 0x00f0ff), 4, 22);
+    const p1 = new THREE.PointLight(phase === 3 ? 0xffd166 : (phase === 2 ? 0xff3b9a : 0x00e8ff), 4, 22);
     p1.position.set(4, 5, 5);
     scene.add(p1);
 
@@ -100,9 +108,9 @@ const District6 = (() => {
     });
     scene.add(corePivot);
 
-    // 3 Orbiting Neon Containment Rings representing 10-bit, 12-bit, 16-bit!
+    // 3 Orbiting Neon Containment Rings representing 10-bit, 12-bit, 16-bit
     rings3D = [];
-    const ringColors = [0x00f0ff, 0xff2e93, 0xffd166];
+    const ringColors = [0x00e8ff, 0xff3b9a, 0xffd166];
     for (let i = 0; i < 3; i++) {
       const lit = (i + 1) <= phase && bitLen >= 10;
       const r = new THREE.Mesh(
@@ -137,26 +145,46 @@ const District6 = (() => {
       });
       const w = mountEl.clientWidth || 720;
       if (renderer.domElement.width !== w) {
-        camera.aspect = w / 165;
+        camera.aspect = w / 160;
         camera.updateProjectionMatrix();
-        renderer.setSize(w, 165, false);
+        renderer.setSize(w, 160, false);
       }
       renderer.render(scene, camera);
     }
     animate();
   }
 
+  function renderCapacityStrip(activeBits) {
+    return `
+      <div style="display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap">
+        ${CAPACITY_STEPS.map((st, idx) => {
+          const isCur = st.bits === activeBits;
+          const isPast = st.bits < activeBits;
+          return `
+            ${idx > 0 ? `<span style="color:var(--text-muted);font-weight:700">&rarr;</span>` : ''}
+            <div style="padding:5px 10px;border-radius:9px;font-family:var(--font-mono);font-size:12px;font-weight:700;
+              background:${isCur ? 'rgba(255, 209, 102, 0.18)' : (isPast ? 'rgba(163, 247, 27, 0.10)' : 'rgba(255, 255, 255, 0.04)')};
+              border:1.5px solid ${isCur ? 'var(--gold)' : (isPast ? 'rgba(163, 247, 27, 0.45)' : 'var(--border-subtle)')};
+              color:${isCur ? 'var(--gold)' : (isPast ? 'var(--lime)' : 'var(--text-muted)')}">
+              ${st.bits}-bit: 0&ndash;${st.max}
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
   function renderShell() {
     updateMetrics();
-    const d6Done = GameState.get().districts.d6.completed || GameState.get().teacherUnlockAll;
+    const d6Done = GameState.get().districts.d6.completed || GameState.isTeacherUnlockAll();
     root.innerHTML = `
-      <div style="display:flex;gap:7px;flex-wrap:wrap;justify-content:center">
-        <button class="btn btn-sm ${mode === 'reboot' ? 'btn-gold' : ''}" onclick="District6.setMode('reboot')">⚡ 3D Gigacore Reboot (10–16 Bit)</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+        <button class="btn btn-sm ${mode === 'reboot' ? 'btn-gold' : ''}" onclick="District6.setMode('reboot')">3D Gigacore Reboot (10–16 Bit)</button>
         <button class="btn btn-sm ${mode === 'endless' ? 'btn-magenta' : ''}" ${d6Done ? '' : 'disabled'} onclick="District6.setMode('endless')">
-          ${d6Done ? '🔥 Endless Overclock Arena' : '🔒 Endless Arena (Beat Reboot)'}
+          ${d6Done ? 'Endless Overclock Arena' : '🔒 Endless Arena (Complete Reboot)'}
         </button>
         <button class="btn btn-sm ${mode === 'sandbox' ? 'btn-primary' : ''}" ${d6Done ? '' : 'disabled'} onclick="District6.setMode('sandbox')">
-          ${d6Done ? '🎨 Pixel &amp; Synth Sandbox' : '🔒 Creator Sandbox (Beat Reboot)'}
+          ${d6Done ? 'Pixel &amp; Synth Sandbox' : '🔒 Creator Sandbox (Complete Reboot)'}
         </button>
       </div>
       <div id="d6-host" class="panel-card" style="flex:1;display:flex;flex-direction:column;gap:10px"></div>
@@ -172,20 +200,32 @@ const District6 = (() => {
     const pro = GameState.get().proMode;
     const maxCap = Math.pow(2, lk.bitLen) - 1;
     const curVal = UI.bitsToValue(bits);
+    const diff = lk.val - curVal;
     const pct = Math.round((lockIdx / LOCKS.length) * 100);
+    const needClass = diff === 0 ? 'need-exact' : (diff < 0 ? 'need-over' : 'need-under');
+    const needLabel = diff === 0 ? 'EXACT MATCH' : (diff > 0 ? `+${diff.toLocaleString()} more` : `Over by ${Math.abs(diff).toLocaleString()}`);
 
     host.innerHTML = `
-      <div style="position:relative;width:100%;height:175px;border-radius:14px;overflow:hidden;border:1.5px solid ${lk.phase === 3 ? 'var(--gold)' : 'var(--border-subtle)'};background:#050816">
+      <div style="position:relative;width:100%;height:160px;border-radius:14px;overflow:hidden;border:1.5px solid ${lk.phase === 3 ? 'var(--gold)' : 'var(--border-subtle)'};background:#050816">
         <div id="d6-3d-mount" style="width:100%;height:100%"></div>
         <div style="position:absolute;top:12px;left:14px;pointer-events:none">
           <div style="font-size:18px;font-weight:700">0xFFFF // Quantum Gigacore</div>
-          <div style="font-size:12px;font-weight:600;color:var(--gold)">${lk.title}</div>
+          <div style="font-size:13px;font-weight:600;color:var(--gold)">${lk.title}</div>
         </div>
         <div style="position:absolute;top:12px;right:14px;text-align:right;pointer-events:none;font-family:var(--font-mono)">
           <div style="font-size:13px;font-weight:700;color:var(--cyan)">${lk.bitLen}-BIT BUS &middot; MAX ${maxCap.toLocaleString()}</div>
           <div style="font-size:13px;font-weight:700;color:var(--lime)">REBOOT ${pct}%</div>
         </div>
       </div>
+
+      ${renderCapacityStrip(lk.bitLen)}
+
+      <div class="learn-strip" style="border-color:rgba(255, 209, 102, 0.38);background:rgba(255, 209, 102, 0.06)">
+        <span>${lk.kind === 'overflow'
+          ? '<strong>Why 8 Bits Isn\'t Enough:</strong> Adding every column in 1 byte (128+64+32+16+8+4+2+1) only reaches <strong>255</strong>. Try filling all 8 switches to witness an <strong>8-Bit Overflow</strong> — then expand the bus!'
+          : '<strong>Why More Bits Matter:</strong> Every extra binary switch <strong>doubles</strong> the biggest number a computer can hold! Use the colour-coded 4-bit nibble groups and the same left-to-right Greedy Method.'}</span>
+      </div>
+
       <div id="d6-stage-area" style="display:flex;flex-direction:column;align-items:center;gap:10px"></div>
     `;
 
@@ -195,16 +235,26 @@ const District6 = (() => {
     if (lk.kind === 'overflow') {
       const allOn = curVal === 255;
       area.innerHTML = `
-        <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center">
-          <div class="metric-box" style="border:2px solid var(--magenta);min-width:140px"><div class="metric-label">GIGACORE LOCK</div><div class="metric-val" style="font-size:30px;color:var(--magenta)">300</div></div>
-          <div class="metric-box" style="border:2px solid var(--cyan);min-width:165px"><div class="metric-label">YOUR 8-BIT BUS</div><div class="metric-val" style="font-size:30px">${curVal} <span style="font-size:12px;color:var(--text-dim)">/ 255 max</span></div></div>
+        <div class="math-hud" style="width:100%">
+          <div class="math-chip target">
+            <div class="math-chip-lbl">Gigacore Lock Needed</div>
+            <div class="math-chip-val">300</div>
+          </div>
+          <div class="math-chip current">
+            <div class="math-chip-lbl">Your 8-Bit Bus (Max 255)</div>
+            <div class="math-chip-val">${curVal}</div>
+          </div>
+          <div class="math-chip ${allOn ? 'need-over' : 'need-under'}">
+            <div class="math-chip-lbl">Gap Left</div>
+            <div class="math-chip-val">${allOn ? 'STILL 45 SHORT!' : `+${300 - curVal} short`}</div>
+          </div>
         </div>
         <div id="d6-bits"></div>
         <div class="diag-bar ${allOn ? 'good' : 'hint'}" style="width:100%">
-          <span>${allOn ? '🚨 <strong>8-BIT OVERFLOW!</strong> All 8 bits ON = only <strong>255</strong>! Expand your bus to unlock 256 &amp; 512!' : 'Test if 8 bits can reach <strong>300</strong> (try turning all 8 switches ON)!'}</span>
-          <div style="display:flex;gap:7px">
+          <span>${allOn ? '<strong>8-Bit Overflow Proven!</strong> Even with all 8 switches ON (11111111 = 255), you cannot reach 300. Expand the bus to unlock the <strong>256</strong> and <strong>512</strong> columns!' : 'Turn all 8 switches ON to prove that 8 bits top out at 255 (less than 300).'}</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
             ${!allOn ? `<button id="d6-max8" class="btn btn-sm">Fill All 8 Bits (255)</button>` : ''}
-            <button id="d6-expand-btn" class="btn btn-gold" ${allOn ? '' : 'disabled'}>⚡ EXPAND TO 10-BIT BUS!</button>
+            <button id="d6-expand-btn" class="btn btn-gold" ${allOn ? '' : 'disabled'}>Expand to 10-Bit Bus</button>
           </div>
         </div>
       `;
@@ -215,9 +265,9 @@ const District6 = (() => {
       document.getElementById('d6-max8')?.addEventListener('click', () => { bits = new Array(8).fill(1); SoundFX.bitFlip(true, 7); renderReboot(host); });
       document.getElementById('d6-expand-btn').addEventListener('click', (e) => {
         SoundFX.overflowShift(); pulseShock = 1.0;
-        FX.burstEl(e.currentTarget, ['#ffd166', '#00f0ff', '#ff2e93'], 42); FX.shake(7);
+        FX.burstEl(e.currentTarget, ['#ffd166', '#00e8ff', '#ff3b9a'], 42); FX.shake(6);
         score += 250; correctCount++; totalCount++; GameState.recordSkill('largeBin', true);
-        FX.toast('⚡ 10-BIT BUS ONLINE!', 'Columns 256 & 512 unlocked — max jumped from 255 to 1,023!', '#ffd166');
+        FX.toast('10-BIT BUS ONLINE!', 'Columns 256 & 512 unlocked — max jumped from 255 to 1,023!', '#ffd166');
         advanceLock();
       });
       return;
@@ -225,16 +275,28 @@ const District6 = (() => {
 
     if (lk.kind === 'd2b') {
       area.innerHTML = `
-        <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center">
-          <div class="metric-box" style="border:2px solid var(--gold);min-width:160px"><div class="metric-label">TARGET (${lk.bitLen}-BIT)</div><div class="metric-val" style="font-size:30px;color:var(--gold)">${lk.val.toLocaleString()}</div></div>
-          <div class="metric-box" style="border:2px solid var(--cyan);min-width:160px"><div class="metric-label">YOUR OUTPUT</div><div class="metric-val" style="font-size:30px">${pro ? '???' : curVal.toLocaleString()}</div></div>
+        <div class="math-hud" style="width:100%">
+          <div class="math-chip target">
+            <div class="math-chip-lbl">Target (${lk.bitLen}-Bit)</div>
+            <div class="math-chip-val">${lk.val.toLocaleString()}</div>
+          </div>
+          <div class="math-chip current">
+            <div class="math-chip-lbl">Your Output</div>
+            <div class="math-chip-val">${pro ? '???' : curVal.toLocaleString()}</div>
+          </div>
+          ${!pro ? `
+            <div class="math-chip ${needClass}">
+              <div class="math-chip-lbl">Still Needed</div>
+              <div class="math-chip-val">${needLabel}</div>
+            </div>
+          ` : ''}
         </div>
         <div id="d6-bits" style="width:100%"></div>
         <div id="d6-diag" class="diag-bar" style="width:100%">
-          <span>${pro ? '🔥 Pro Mode ×1.75: Calculate mentally!' : `Active sum: <strong>${UI.formatBreakdown(bits)} = ${curVal.toLocaleString()}</strong>`}</span>
-          <div style="display:flex;gap:7px">
-            <button class="btn btn-sm" id="d6-clear">Clear</button>
-            <button class="btn btn-gold" id="d6-submit">⚡ FIRE ${lk.bitLen}-BIT PULSE</button>
+          <span>${pro ? 'Pro Mode ×1.75: Calculate mentally and fire!' : `Active Sum: <strong style="font-family:var(--font-mono);color:var(--cyan)">${UI.formatBreakdown(bits)} = ${curVal.toLocaleString()}</strong>`}</span>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-sm" id="d6-clear">Reset 0s</button>
+            <button class="btn ${diff === 0 && !pro ? 'btn-lime' : 'btn-gold'}" id="d6-submit">Fire ${lk.bitLen}-Bit Pulse</button>
           </div>
         </div>
       `;
@@ -250,14 +312,14 @@ const District6 = (() => {
         if (ok) {
           streak++; correctCount++; pulseShock = 1.0;
           const pts = Math.round((330 + lk.phase * 120) * (pro ? 1.75 : 1));
-          score += pts; SoundFX.combo(streak); FX.burstEl(e.currentTarget, ['#ffd166', '#00f0ff'], 34);
-          FX.popupEl(e.currentTarget, `+${pts}!`, '#9cff00', 24);
+          score += pts; SoundFX.combo(streak); FX.burstEl(e.currentTarget, ['#ffd166', '#00e8ff'], 34);
+          FX.popupEl(e.currentTarget, `+${pts}!`, '#a3f71b', 24);
           advanceLock();
         } else {
           streak = 0; SoundFX.softBump(); FX.shake(5);
-          const diff = lk.val - UI.bitsToValue(bits);
+          const df = lk.val - UI.bitsToValue(bits);
           const d = document.getElementById('d6-diag'); d.className = 'diag-bar hint';
-          d.querySelector('span').innerHTML = `💡 Output = <strong>${UI.bitsToValue(bits).toLocaleString()}</strong> — needs <strong>${diff > 0 ? `+${diff.toLocaleString()} more` : `${Math.abs(diff).toLocaleString()} less`}</strong> (${lk.hint})`;
+          d.querySelector('span').innerHTML = `Output = <strong>${UI.bitsToValue(bits).toLocaleString()}</strong> — needs <strong>${df > 0 ? `+${df.toLocaleString()} more` : `${Math.abs(df).toLocaleString()} less`}</strong> (Tip: ${lk.hint}).`;
         }
       });
     } else {
@@ -267,16 +329,16 @@ const District6 = (() => {
           ${targetBits.map((b, i) => `
             <div class="bit-col compact${b ? ' on' : ''}" style="cursor:default">
               <div class="bit-weight${pro ? ' hidden-hint' : ''}">${pro ? '?' : Math.pow(2, lk.bitLen - 1 - i).toLocaleString()}</div>
-              <img src="${b ? window.ASSETS.switch_on : window.ASSETS.switch_off}" alt="" />
+              <img src="${b ? window.ASSETS.switch_on : window.ASSETS.switch_off}" alt="${b ? '1' : '0'}" />
               <div class="bit-digit">${b}</div>
             </div>
           `).join('')}
         </div>
-        <div style="display:flex;gap:10px;align-items:center">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center">
           <input id="d6-dec-in" class="cyber-input" type="number" placeholder="Denary" />
-          <button id="d6-dec-go" class="btn btn-gold" style="padding:11px 18px;font-size:15px">⚡ DECODE SIGNAL</button>
+          <button id="d6-dec-go" class="btn btn-gold" style="padding:11px 18px;font-size:15px">Decode Signal [Enter]</button>
         </div>
-        <div id="d6-diag" class="diag-bar" style="width:100%"><span>Add the glowing 1 columns to decode this ${lk.bitLen}-bit number!</span></div>
+        <div id="d6-diag" class="diag-bar" style="width:100%"><span>Add the gold place values above every glowing 1 switch to decode this ${lk.bitLen}-bit number.</span></div>
       `;
       const inp = document.getElementById('d6-dec-in');
       const go = () => {
@@ -286,12 +348,12 @@ const District6 = (() => {
         GameState.recordSkill('largeBin', ok);
         if (ok) {
           streak++; correctCount++; pulseShock = 1.0;
-          score += Math.round(380 * (pro ? 1.75 : 1)); SoundFX.success(); FX.burstEl(inp, '#9cff00', 30);
+          score += Math.round(380 * (pro ? 1.75 : 1)); SoundFX.success(); FX.burstEl(inp, '#a3f71b', 30);
           advanceLock();
         } else {
           streak = 0; SoundFX.softBump(); FX.shake(5);
           const d = document.getElementById('d6-diag'); d.className = 'diag-bar hint';
-          d.innerHTML = `<span>💡 ${g} is ${g < lk.val ? 'too low' : 'too high'}! Hint: ${lk.hint}</span>`;
+          d.innerHTML = `<span>${g} is ${g < lk.val ? 'too low' : 'too high'}. Tip: <strong>${lk.hint}</strong></span>`;
           inp.select();
         }
       };
@@ -306,7 +368,7 @@ const District6 = (() => {
     lockIdx++;
     if (lockIdx >= LOCKS.length) {
       stop3D();
-      const extra = `<div style="margin-top:8px;padding:7px;border-radius:9px;background:rgba(156,255,0,0.14);color:#d9ff8f;font-weight:800;text-align:center">🎉 UNLOCKED: Endless Overclock Arena &amp; Pixel/Synth Creator Sandbox!</div>`;
+      const extra = `<div style="margin-top:8px;padding:9px 12px;border-radius:10px;background:rgba(163,247,27,0.14);color:#d9ff8f;font-weight:700;font-size:13px;text-align:center">Unlocked: Endless Overclock Arena &amp; Pixel/Synth Creator Sandbox!</div>`;
       App.finishDistrict('d6', score, totalCount > 0 ? correctCount / totalCount : 1, extra);
       lockIdx = 0; bits = new Array(LOCKS[0].bitLen).fill(0);
       return;
@@ -315,7 +377,7 @@ const District6 = (() => {
     bits = new Array(nextLen).fill(0);
     if (nextLen > prevLen) {
       SoundFX.overflowShift();
-      FX.toast(`⚡ BUS UPGRADED TO ${nextLen}-BIT!`, `Max capacity is now ${(Math.pow(2, nextLen) - 1).toLocaleString()}!`, '#ffd166');
+      FX.toast(`BUS UPGRADED TO ${nextLen}-BIT!`, `Max capacity is now ${(Math.pow(2, nextLen) - 1).toLocaleString()}!`, '#ffd166');
     }
     renderShell();
   }
@@ -337,19 +399,38 @@ const District6 = (() => {
 
   function renderEndless(host) {
     const pro = GameState.get().proMode, cur = UI.bitsToValue(endBits);
+    const diff = endTarget - cur;
+    const needClass = diff === 0 ? 'need-exact' : (diff < 0 ? 'need-over' : 'need-under');
+    const needLabel = diff === 0 ? 'EXACT MATCH' : (diff > 0 ? `+${diff.toLocaleString()} more` : `Over by ${Math.abs(diff).toLocaleString()}`);
     const heatPct = Math.min(100, endStreak * 14);
+
     host.innerHTML = `
       <div style="text-align:center">
-        <h2 style="margin:2px 0 4px;font-size:22px">Endless Overclock: Convert ${endLen}-Bit Target <span style="color:var(--gold);font-family:var(--font-mono);font-size:30px">${endTarget.toLocaleString()}</span></h2>
-        <div style="max-width:360px;margin:6px auto;height:10px;border-radius:99px;background:rgba(255,255,255,0.1);overflow:hidden">
+        <h2 style="margin:2px 0 6px;font-size:21px">Endless Overclock (${endLen}-Bit Challenge)</h2>
+        <div style="max-width:360px;margin:0 auto 10px;height:10px;border-radius:99px;background:rgba(255,255,255,0.1);overflow:hidden">
           <div style="height:100%;width:${heatPct}%;background:linear-gradient(90deg,#00e8ff,#ff3b9a,#ffd166);transition:width 0.3s var(--ease-expo)"></div>
         </div>
-        <div style="font-size:13px;color:var(--text-secondary)">${pro ? 'Pro Mode 2&times; active' : `Your output: <strong style="color:var(--cyan);font-family:var(--font-mono)">${cur.toLocaleString()}</strong> (${UI.formatBreakdown(endBits)})`}</div>
+        <div class="math-hud">
+          <div class="math-chip target">
+            <div class="math-chip-lbl">Target (${endLen}-Bit)</div>
+            <div class="math-chip-val">${endTarget.toLocaleString()}</div>
+          </div>
+          <div class="math-chip current">
+            <div class="math-chip-lbl">Your Switches</div>
+            <div class="math-chip-val">${pro ? '???' : cur.toLocaleString()}</div>
+          </div>
+          ${!pro ? `
+            <div class="math-chip ${needClass}">
+              <div class="math-chip-lbl">Still Needed</div>
+              <div class="math-chip-val">${needLabel}</div>
+            </div>
+          ` : ''}
+        </div>
       </div>
       <div id="d6-end-bits"></div>
       <div id="d6-end-diag" class="diag-bar">
-        <span>Build huge streaks to scale from 4-bit → 8-bit → 10-bit → 12-bit!</span>
-        <button id="d6-end-go" class="btn btn-magenta">⚡ SUBMIT OVERCLOCK</button>
+        <span>${pro ? 'Pro Mode 2× active!' : `Equation: <strong style="font-family:var(--font-mono)">${UI.formatBreakdown(endBits)} = ${cur.toLocaleString()}</strong>`}</span>
+        <button id="d6-end-go" class="btn ${diff === 0 && !pro ? 'btn-lime' : 'btn-magenta'}">Submit Overclock</button>
       </div>
     `;
     UI.renderBitBoard(document.getElementById('d6-end-bits'), {
@@ -366,13 +447,13 @@ const District6 = (() => {
         const st = GameState.get(); if (endScore > st.endlessBest) st.endlessBest = endScore;
         GameState.addRewards(Math.round(pts * 0.45), Math.round(pts * 0.16));
         App.refreshTopBar(); SoundFX.combo(endStreak);
-        FX.burstEl(e.currentTarget, ['#ff2e93', '#ffd166', '#00f0ff'], 28); FX.popupEl(e.currentTarget, `+${pts}!`, '#9cff00', 22);
+        FX.burstEl(e.currentTarget, ['#ff3b9a', '#ffd166', '#00e8ff'], 28); FX.popupEl(e.currentTarget, `+${pts}!`, '#a3f71b', 22);
         nextEndless();
       } else {
         endStreak = 0; SoundFX.softBump(); FX.shake(4);
-        const diff = endTarget - UI.bitsToValue(endBits);
+        const df = endTarget - UI.bitsToValue(endBits);
         const d = document.getElementById('d6-end-diag'); d.className = 'diag-bar hint';
-        d.querySelector('span').innerHTML = `💡 Current = <strong>${UI.bitsToValue(endBits).toLocaleString()}</strong> — needs <strong>${diff > 0 ? `+${diff}` : `${diff}`}</strong>!`;
+        d.querySelector('span').innerHTML = `Current = <strong>${UI.bitsToValue(endBits).toLocaleString()}</strong> — needs <strong>${df > 0 ? `+${df}` : `${df}`}</strong>.`;
       }
     });
   }
@@ -380,16 +461,19 @@ const District6 = (() => {
   // ==================== CREATOR SANDBOX ====================
   function renderSandbox(host) {
     host.innerHTML = `
+      <div class="learn-strip" style="border-color:rgba(192, 132, 252, 0.38);background:rgba(192, 132, 252, 0.07)">
+        <span><strong>Creator Sandbox:</strong> Experiment freely! Paint your own 8&times;8 bitmap sprite to see each row's binary byte, or compose an 8-note 4-bit digital melody.</span>
+      </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start">
         <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
-          <div style="font-size:12px;font-weight:900;color:var(--cyan)">🎨 8×8 BINARY PIXEL DESIGNER</div>
-          <div style="display:flex;gap:8px;align-items:center">
+          <div style="font-size:14px;font-weight:700;color:var(--cyan)">8&times;8 Binary Pixel Designer</div>
+          <div style="display:flex;gap:10px;align-items:center">
             <div class="pixel-grid" id="sb-pix-grid"></div>
-            <div style="display:flex;flex-direction:column;gap:3px;font-family:monospace;font-size:11px">
-              ${sbPixels.map(row => `<div style="height:26px;display:flex;align-items:center;gap:5px"><span style="color:var(--text-dim)">${row.join('')}</span>=<strong style="color:var(--gold)">${UI.bitsToValue(row)}</strong></div>`).join('')}
+            <div style="display:flex;flex-direction:column;gap:3px;font-family:var(--font-mono);font-size:12px">
+              ${sbPixels.map(row => `<div style="height:26px;display:flex;align-items:center;gap:5px"><span style="color:var(--text-secondary)">${row.join('')}</span>=<strong style="color:var(--gold)">${UI.bitsToValue(row)}</strong></div>`).join('')}
             </div>
           </div>
-          <div style="display:flex;gap:7px">
+          <div style="display:flex;gap:8px">
             <button class="btn btn-sm" id="sb-pix-clear">Clear</button>
             <button class="btn btn-primary btn-sm" id="sb-pix-heart">Heart Preset</button>
             <button class="btn btn-magenta btn-sm" id="sb-pix-bolt">Bolt Preset</button>
@@ -397,18 +481,18 @@ const District6 = (() => {
         </div>
 
         <div style="display:flex;flex-direction:column;gap:8px">
-          <div style="font-size:12px;font-weight:900;color:var(--lime)">🎵 8-STEP 4-BIT BINARY SYNTH COMPOSER</div>
-          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px">
+          <div style="font-size:14px;font-weight:700;color:var(--lime)">8-Step 4-Bit Binary Synth Composer</div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
             ${sbNotes.map((n, i) => `
-              <div style="padding:7px;border-radius:11px;background:rgba(6,11,26,0.9);border:1.5px solid var(--border-subtle);text-align:center">
-                <div style="font-size:9px;color:var(--text-dim)">STEP ${i + 1}</div>
-                <div style="font-family:monospace;font-size:13px;font-weight:900;color:var(--cyan)">${n.toString(2).padStart(4, '0')}</div>
-                <div style="font-size:11px;color:var(--gold);font-weight:800">${n}</div>
-                <input type="range" min="0" max="15" value="${n}" data-note="${i}" style="width:100%;accent-color:#9cff00" />
+              <div style="padding:8px;border-radius:11px;background:rgba(6,11,26,0.9);border:1.5px solid var(--border-subtle);text-align:center">
+                <div style="font-size:12px;color:var(--text-muted)">Step ${i + 1}</div>
+                <div style="font-family:var(--font-mono);font-size:14px;font-weight:700;color:var(--cyan)">${n.toString(2).padStart(4, '0')}</div>
+                <div style="font-size:12px;color:var(--gold);font-weight:700">${n}</div>
+                <input type="range" min="0" max="15" value="${n}" data-note="${i}" style="width:100%;accent-color:#a3f71b" />
               </div>
             `).join('')}
           </div>
-          <button class="btn btn-lime" id="sb-play-seq">▶ PLAY YOUR 4-BIT BINARY MELODY</button>
+          <button class="btn btn-lime" id="sb-play-seq">Play Your 4-Bit Binary Melody</button>
         </div>
       </div>
     `;

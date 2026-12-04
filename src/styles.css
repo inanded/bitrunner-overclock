@@ -334,7 +334,46 @@ button.stat-chip:hover { border-color: var(--border-accent); background: #172446
 .bit-col img { width: 48px; height: 48px; object-fit: contain; pointer-events: none; }
 .bit-digit { font-size: 20px; font-weight: 700; color: var(--text-muted); line-height: 1; }
 .bit-col.on .bit-digit { color: var(--cyan); }
-.bit-key { font-size: 11px; font-weight: 600; color: rgba(183, 200, 230, 0.5); }
+.bit-key { font-size: 12px; font-weight: 600; color: rgba(183, 200, 230, 0.58); }
+.bit-col.guided {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, rgba(255, 209, 102, 0.20) 0%, rgba(20, 18, 36, 0.96) 100%);
+  box-shadow: 0 0 0 2px rgba(255, 209, 102, 0.35), 0 8px 22px rgba(255, 209, 102, 0.32);
+}
+.bit-guide-tag {
+  font-size: 12px; font-weight: 700; color: #190e00; background: var(--gold);
+  padding: 1px 6px; border-radius: 999px; line-height: 1.2;
+}
+
+.learn-strip {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 14px; border-radius: 12px;
+  background: rgba(0, 232, 255, 0.06); border: 1.5px solid rgba(0, 232, 255, 0.28);
+  font-size: 13px; color: var(--text-secondary); line-height: 1.45;
+}
+.learn-strip strong { color: var(--text-main); }
+
+.math-hud {
+  display: flex; align-items: stretch; justify-content: center; gap: 10px; flex-wrap: wrap;
+}
+.math-chip {
+  flex: 1; min-width: 138px; max-width: 240px;
+  padding: 8px 12px; border-radius: 12px;
+  background: rgba(6, 11, 25, 0.92); border: 1.5px solid var(--border-subtle);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+}
+.math-chip-lbl { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.math-chip-val { font-family: var(--font-mono); font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.math-chip.target { border-color: rgba(255, 209, 102, 0.55); }
+.math-chip.target .math-chip-val { color: var(--gold); }
+.math-chip.current { border-color: rgba(0, 232, 255, 0.45); }
+.math-chip.current .math-chip-val { color: var(--cyan); }
+.math-chip.need-exact { border-color: rgba(163, 247, 27, 0.72); background: rgba(163, 247, 27, 0.09); }
+.math-chip.need-exact .math-chip-val { color: var(--lime); }
+.math-chip.need-over { border-color: rgba(255, 123, 58, 0.75); background: rgba(255, 123, 58, 0.10); }
+.math-chip.need-over .math-chip-val { color: var(--orange); }
+.math-chip.need-under { border-color: rgba(0, 232, 255, 0.42); }
+.math-chip.need-under .math-chip-val { color: var(--text-main); }
 
 /* BALATRO FOIL MULTIPLIER CARDS */
 .foil-rack { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
