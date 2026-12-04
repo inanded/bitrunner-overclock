@@ -196,9 +196,9 @@ button.stat-chip:hover { border-color: var(--border-accent); background: #172446
 }
 
 #hub-next-card {
-  position: absolute; right: 16px; bottom: 72px; width: 320px; max-width: calc(100vw - 32px); z-index: 18;
-  padding: 15px 16px; border-radius: var(--radius-lg);
-  background: rgba(10, 16, 36, 0.95); border: 1.5px solid var(--border-accent);
+  position: absolute; right: 16px; top: 56px; width: 310px; max-width: calc(100vw - 32px); z-index: 18;
+  padding: 14px 16px; border-radius: var(--radius-lg);
+  background: rgba(10, 16, 36, 0.94); border: 1.5px solid var(--border-accent);
   box-shadow: 0 16px 38px rgba(2, 6, 18, 0.72);
 }
 
@@ -243,13 +243,13 @@ button.stat-chip:hover { border-color: var(--border-accent); background: #172446
 
 .hub-bottom-dock {
   position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 16;
-  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px;
-  padding: 7px 12px; border-radius: 16px;
-  background: rgba(8, 13, 29, 0.90); border: 1px solid var(--border-subtle);
-  box-shadow: var(--shadow-surface); max-width: 96%;
+  display: flex; align-items: center; justify-content: flex-start; flex-wrap: nowrap; gap: 5px;
+  padding: 6px 10px; border-radius: 14px;
+  background: rgba(8, 13, 29, 0.92); border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-surface); max-width: calc(100% - 24px); overflow-x: auto;
 }
 .hub-quick-btn {
-  display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px;
+  display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; flex-shrink: 0;
   border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);
   background: var(--bg-elevated); color: var(--text-main);
   font-family: var(--font-display); font-size: 12px; font-weight: 700;

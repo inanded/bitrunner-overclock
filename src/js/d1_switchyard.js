@@ -106,14 +106,14 @@ const District1 = (() => {
           '<strong>Analogue</strong> data changes smoothly across <em>any</em> in-between value (like a dimmer). <strong>Digital</strong> data uses exact discrete steps — inside computers, switches are only <strong>0 (OFF)</strong> or <strong>1 (ON)</strong>.'
         )}
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;flex:1">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;align-items:start">
           <!-- LEFT: ANALOGUE CONTINUOUS DIMMER -->
-          <div class="modal-band" style="display:flex;flex-direction:column;gap:10px;border-color:rgba(255,59,154,0.45)">
+          <div class="modal-band" style="display:flex;flex-direction:column;gap:12px;border-color:rgba(255,59,154,0.45)">
             <div style="display:flex;justify-content:space-between;align-items:center">
               <strong style="font-size:16px;color:var(--magenta)">Analogue (Continuous)</strong>
               <span id="d1-dim-readout" style="font-family:var(--font-mono);font-size:15px;font-weight:700;color:var(--gold)">15.0%</span>
             </div>
-            <canvas id="d1-ana-cv" style="width:100%;height:150px;border-radius:11px;background:#050814;border:1px solid rgba(255,59,154,0.28)"></canvas>
+            <canvas id="d1-ana-cv" style="width:100%;height:205px;border-radius:11px;background:#050814;border:1px solid rgba(255,59,154,0.28)"></canvas>
             <div>
               <label for="d1-dim-slider" style="display:flex;justify-content:space-between;font-size:13px;color:var(--text-secondary);margin-bottom:4px">
                 <span>Smooth Dimmer Control</span>
@@ -124,12 +124,12 @@ const District1 = (() => {
           </div>
 
           <!-- RIGHT: DIGITAL DISCRETE ELECTRONIC SWITCH -->
-          <div class="modal-band" style="display:flex;flex-direction:column;gap:10px;border-color:rgba(0,232,255,0.45)">
+          <div class="modal-band" style="display:flex;flex-direction:column;gap:12px;border-color:rgba(0,232,255,0.45)">
             <div style="display:flex;justify-content:space-between;align-items:center">
               <strong style="font-size:16px;color:var(--cyan)">Digital (Discrete 0 / 1)</strong>
               <span id="d1-dig-readout" style="font-family:var(--font-mono);font-size:15px;font-weight:700;color:var(--cyan)">0 (OFF)</span>
             </div>
-            <canvas id="d1-dig-cv" style="width:100%;height:150px;border-radius:11px;background:#050814;border:1px solid rgba(0,232,255,0.28)"></canvas>
+            <canvas id="d1-dig-cv" style="width:100%;height:205px;border-radius:11px;background:#050814;border:1px solid rgba(0,232,255,0.28)"></canvas>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
               <span style="font-size:13px;color:var(--text-secondary)">Only 2 exact states — zero in-between!</span>
               <button type="button" id="d1-dig-toggle" class="btn btn-primary" style="min-width:140px">
