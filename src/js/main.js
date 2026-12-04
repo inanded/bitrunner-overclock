@@ -1,4 +1,4 @@
-// BITRUNNER // OVERCLOCK 3D — Authored SVG Icon System, App Router & Polished Classroom Modals
+// BITRUNNER 3D — Year 7 Calibrated UI Toolkit, Tap-to-Add Scratchpad, App Router & PIN-Gated Teacher Controls
 
 const Icons = (() => {
   const PATHS = {
@@ -21,9 +21,19 @@ const Icons = (() => {
 })();
 
 const UI = (() => {
+  function formatNibbles(binStr) {
+    const s = String(binStr);
+    let out = '';
+    for (let i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 4 === 0) out += ' ';
+      out += s[i];
+    }
+    return out;
+  }
+
   function renderBitBoard(container, opts) {
     const {
-      bits, onToggle, showWeights = true, compact = false, keyHints = true, nibbleGroups = false, guideIdx = -1
+      bits, onToggle, showWeights = true, compact = false, nibbleGroups = false, guideIdx = -1, focusIdx = -1
     } = opts;
     const n = bits.length;
     const swOn = window.ASSETS.switch_on;
@@ -44,23 +54,103 @@ const UI = (() => {
       const addGap = nibbleGroups && i < n - 1 && (bitPos % 4 === 0);
       col.className = `bit-col${isOn ? ' on' : ''}${isGuided ? ' guided' : ''}${compact || n > 8 ? ' compact' : ''}${addGap ? ' nibble-gap' : ''}`;
       col.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+      col.setAttribute('aria-label', `${showWeights ? `Place value ${weight.toLocaleString()}` : `Bit ${i + 1}`}: ${isOn ? 'ON (1)' : 'OFF (0)'}`);
       if (nibbleGroups && !isOn && !isGuided) {
         const gIdx = Math.floor(bitPos / 4) % nibbleColors.length;
         col.style.borderColor = nibbleColors[gIdx] + '55';
       }
       col.innerHTML = `
         <div class="bit-weight${showWeights ? '' : ' hidden-hint'}">${showWeights ? weight.toLocaleString() : '?'}</div>
-        <img src="${isOn ? swOn : swOff}" alt="${isOn ? 'Switch ON (1)' : 'Switch OFF (0)'}" />
+        <img src="${isOn ? swOn : swOff}" alt="" />
         <div class="bit-digit">${isOn ? '1' : '0'}</div>
-        ${isGuided ? `<div class="bit-guide-tag">TRY</div>` : (keyHints && n <= 8 ? `<div class="bit-key">[${i + 1}]</div>` : '')}
+        ${isGuided ? `<div class="bit-guide-tag">TRY</div>` : ''}
       `;
       col.addEventListener('click', () => {
         SoundFX.bitFlip(!isOn, bitPos);
         onToggle(i);
       });
       wrap.appendChild(col);
+      if (focusIdx === i) requestAnimationFrame(() => col.focus());
     }
     container.appendChild(wrap);
+  }
+
+  // Accessible Tap-to-Add Scratchpad for Binary -> Denary decode rounds (hidden in Pro 2x Mode)
+  function renderDecodeBoard(container, opts) {
+    const { bits, showWeights = true, allowTally = true, nibbleGroups = true, compact = true } = opts;
+    const n = bits.length;
+    const tallied = new Array(n).fill(false);
+    const swOn = window.ASSETS.switch_on;
+    const swOff = window.ASSETS.switch_off;
+
+    function draw() {
+      container.innerHTML = '';
+      const board = document.createElement('div');
+      board.className = 'bit-board';
+      const nibbleColors = ['#ffd166', '#ff3b9a', '#c084fc', '#00e8ff'];
+
+      for (let i = 0; i < n; i++) {
+        const bitPos = n - 1 - i;
+        const weight = Math.pow(2, bitPos);
+        const isOn = bits[i] === 1;
+        const isTallied = tallied[i];
+        const addGap = nibbleGroups && i < n - 1 && (bitPos % 4 === 0);
+
+        const el = document.createElement(isOn && allowTally ? 'button' : 'div');
+        if (el.tagName === 'BUTTON') {
+          el.type = 'button';
+          el.setAttribute('aria-pressed', isTallied ? 'true' : 'false');
+          el.title = `Tap to ${isTallied ? 'remove' : 'add'} ${weight.toLocaleString()} in your running tally`;
+        }
+        el.className = `bit-col${isOn ? ' on' : ''}${isTallied ? ' tallied' : ''}${compact || n > 8 ? ' compact' : ''}${addGap ? ' nibble-gap' : ''}`;
+        if (!(isOn && allowTally)) el.style.cursor = 'default';
+        if (nibbleGroups && !isOn) {
+          const gIdx = Math.floor(bitPos / 4) % nibbleColors.length;
+          el.style.borderColor = nibbleColors[gIdx] + '44';
+        }
+        el.innerHTML = `
+          <div class="bit-weight${showWeights ? '' : ' hidden-hint'}">${showWeights ? weight.toLocaleString() : '?'}</div>
+          <img src="${isOn ? swOn : swOff}" alt="" />
+          <div class="bit-digit">${isOn ? '1' : '0'}</div>
+          ${isOn && allowTally ? `<div class="bit-key" style="color:${isTallied ? 'var(--lime)' : 'var(--text-muted)'}">${isTallied ? '✓ added' : 'tap +'}</div>` : ''}
+        `;
+        if (isOn && allowTally) {
+          el.addEventListener('click', () => {
+            tallied[i] = !tallied[i];
+            SoundFX.click();
+            draw();
+          });
+        }
+        board.appendChild(el);
+      }
+      container.appendChild(board);
+
+      if (allowTally) {
+        const parts = [];
+        let sum = 0;
+        for (let i = 0; i < n; i++) {
+          if (bits[i] && tallied[i]) {
+            const w = Math.pow(2, n - 1 - i);
+            parts.push(w.toLocaleString());
+            sum += w;
+          }
+        }
+        const totalOnes = bits.filter(Boolean).length;
+        const tappedOnes = tallied.filter(Boolean).length;
+        const bar = document.createElement('div');
+        bar.style.cssText = 'display:flex;justify-content:center;margin-top:8px';
+        bar.innerHTML = `
+          <div class="tap-tally">
+            <span>Tap-to-Add Helper:</span>
+            ${parts.length
+              ? `<strong style="color:var(--lime);font-family:var(--font-mono)">${parts.join(' + ')} = ${sum.toLocaleString()}</strong> <span style="color:var(--text-muted)">(${tappedOnes}/${totalOnes} glowing 1s ticked)</span>`
+              : `<span>Click any glowing <strong>1</strong> column above to keep a running total, or type straight in!</span>`}
+          </div>
+        `;
+        container.appendChild(bar);
+      }
+    }
+    draw();
   }
 
   function bitsToValue(bits) {
@@ -93,7 +183,7 @@ const UI = (() => {
     `).join('');
   }
 
-  return { renderBitBoard, bitsToValue, valueToBits, formatBreakdown, setMetrics };
+  return { formatNibbles, renderBitBoard, renderDecodeBoard, bitsToValue, valueToBits, formatBreakdown, setMetrics };
 })();
 
 
@@ -102,6 +192,7 @@ const App = (() => {
   let activeDistrictId = null;
   let resetArmed = false;
   const DISTRICT_REGISTRY = {};
+  const TEACHER_PIN = '256';
 
   function registerDistrict(id, mod) { DISTRICT_REGISTRY[id] = mod; }
 
@@ -114,7 +205,6 @@ const App = (() => {
     if (window.GLBStore) window.GLBStore.preloadAll();
     HubWorld.init();
 
-    document.getElementById('hud-shard-img').src = window.ASSETS.shard;
     document.getElementById('shard-modal-img').src = window.ASSETS.shard;
     document.getElementById('onboard-bot-img').src = window.ASSETS.bot_cyan;
 
@@ -141,7 +231,7 @@ const App = (() => {
     const st = GameState.get();
     const rk = GameState.getRank();
     document.getElementById('hud-rank-img').src = window.ASSETS[rk.emblem];
-    document.getElementById('hud-rank-name').textContent = `${rk.code} ${rk.name}`;
+    document.getElementById('hud-rank-name').textContent = `${rk.code}: ${rk.name}`;
     document.getElementById('hud-rank-name').style.color = rk.color;
     document.getElementById('hud-xp-text').textContent = `${st.xp.toLocaleString()} XP`;
     document.getElementById('hud-xp-fill').style.width = `${Math.round(rk.progress * 100)}%`;
@@ -155,12 +245,18 @@ const App = (() => {
       proBtn.innerHTML = `${Icons.svg('bolt')} PRO 2&times;`;
       proBtn.className = 'btn btn-sm btn-pro-on';
     } else {
-      proBtn.innerHTML = `${Icons.svg('bolt')} STD`;
+      proBtn.innerHTML = `${Icons.svg('bolt')} Hints: ON`;
       proBtn.className = 'btn btn-sm';
     }
     document.getElementById('btn-music').style.opacity = SoundFX.isMusicOn() ? '1' : '0.45';
     document.getElementById('btn-mute').innerHTML = Icons.svg(SoundFX.isMuted() ? 'volOff' : 'volOn');
-    document.getElementById('btn-motion').innerHTML = Icons.svg(st.reducedMotion ? 'pause' : 'spark');
+
+    const calmBtn = document.getElementById('btn-motion');
+    if (calmBtn) {
+      calmBtn.className = `btn btn-sm${st.reducedMotion ? ' btn-lime' : ''}`;
+      calmBtn.textContent = st.reducedMotion ? 'Calm: ON' : 'Calm';
+    }
+    syncTeacherPresetLabels();
   }
 
   function toggleProMode() {
@@ -170,8 +266,8 @@ const App = (() => {
     GameState.save();
     refreshTopBar();
     FX.toast(
-      st.proMode ? 'Pro Mode Active' : 'Standard HUD Restored',
-      st.proMode ? 'Place-value hints hidden for 1.5x–2x Score and S+ Medals.' : 'Place-value columns and live sums are visible.',
+      st.proMode ? 'Pro 2× Mode Active' : 'Hints Restored',
+      st.proMode ? 'Place-value hints hidden for 2× Score and S+ Medals across all levels!' : 'Place-value column headers and guides are visible again.',
       st.proMode ? '#ff3b9a' : '#00e8ff'
     );
     if (activeDistrictModule && typeof activeDistrictModule.onProModeChanged === 'function') {
@@ -183,7 +279,7 @@ const App = (() => {
     SoundFX.unlock();
     SoundFX.setMusic(!SoundFX.isMusicOn());
     refreshTopBar();
-    FX.toast(SoundFX.isMusicOn() ? 'Synth Soundtrack On' : 'Music Paused', SoundFX.isMusicOn() ? '' : 'Sound effects and voice remain active.', '#00e8ff');
+    FX.toast(SoundFX.isMusicOn() ? 'Background Music On' : 'Background Music Off', SoundFX.isMusicOn() ? '' : 'Sound effects and voice remain active.', '#00e8ff');
   }
 
   function toggleMute() {
@@ -198,6 +294,26 @@ const App = (() => {
     GameState.save();
     document.body.classList.toggle('reduced-motion', st.reducedMotion);
     refreshTopBar();
+    FX.toast(
+      st.reducedMotion ? 'Calm Mode Active' : 'Standard Visuals Restored',
+      st.reducedMotion ? 'Softer glare, zero screen shake, and gentler motion.' : 'Full arcade motion and visual bursts enabled.',
+      st.reducedMotion ? '#a3f71b' : '#00e8ff'
+    );
+  }
+
+  function toggleUntimedPace() {
+    const st = GameState.get();
+    st.untimedMode = !st.untimedMode;
+    GameState.save();
+    refreshTopBar();
+    FX.toast(
+      st.untimedMode ? 'Untimed Pace ON' : 'Timed Pace Restored',
+      st.untimedMode ? 'Gates and packets wait patiently until you fire in Levels 2 and 4.' : 'Standard arcade movement restored in Levels 2 and 4.',
+      st.untimedMode ? '#a3f71b' : '#00e8ff'
+    );
+    if (activeDistrictModule && typeof activeDistrictModule.onProModeChanged === 'function') {
+      activeDistrictModule.onProModeChanged(st.proMode);
+    }
   }
 
   // ==================== ONBOARDING ====================
@@ -340,13 +456,13 @@ const App = (() => {
     const nextBtn = res.unlockedNext
       ? `<button type="button" class="btn btn-primary" onclick="App.goHubWithUnlock('${districtId}','${res.unlockedNext.id}')">${Icons.svg('play')} Unlock Level ${res.unlockedNext.num} in 3D</button>`
       : (districtId === 'd6'
-        ? `<button type="button" class="btn btn-gold" onclick="App.openDossier()">Open Final Mission Dossier</button>`
-        : `<button type="button" class="btn btn-primary" onclick="App.goHub()">Return to 3D World</button>`);
+        ? `<button type="button" class="btn btn-gold" onclick="App.openDossier()">Open My Final Report</button>`
+        : `<button type="button" class="btn btn-primary" onclick="App.goHub()">Return to 3D Map</button>`);
 
     document.getElementById('complete-content').innerHTML = `
       <div style="text-align:center">
         <img src="${window.ASSETS[info.asset]}" style="width:84px;height:84px;object-fit:contain" alt="${info.name}" />
-        <h2 style="margin:6px 0 14px;font-size:24px">${info.name} Online</h2>
+        <h2 style="margin:6px 0 14px;font-size:24px">Level ${info.num} Complete!</h2>
         <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-bottom:14px">
           <div class="metric-box" style="min-width:104px"><div class="metric-label">Grade</div><div class="metric-val" style="font-size:26px;color:${res.grade === 'S+' ? 'var(--magenta)' : 'var(--gold)'}">${res.grade}</div></div>
           <div class="metric-box" style="min-width:104px"><div class="metric-label">Score</div><div class="metric-val" style="font-size:24px">${Math.round(score).toLocaleString()}</div></div>
@@ -355,12 +471,12 @@ const App = (() => {
         <div class="modal-band" style="margin-bottom:16px;text-align:left;font-size:14px">
           <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span>XP Earned</span><strong style="color:var(--cyan);font-family:var(--font-mono)">+${res.xpBonus} XP</strong></div>
           <div style="display:flex;justify-content:space-between"><span>Byte Credits</span><strong style="color:var(--gold);font-family:var(--font-mono)">+${res.creditBonus} CR</strong></div>
-          ${res.rankedUp ? `<div style="margin-top:10px;padding:8px 10px;border-radius:9px;background:rgba(255,209,102,0.16);color:#ffd166;font-weight:700;text-align:center">Rank Up: ${res.rank.code} ${res.rank.name}</div>` : ''}
-          ${res.unlockedNext ? `<div style="margin-top:10px;padding:8px 10px;border-radius:9px;background:rgba(0,232,255,0.14);color:var(--cyan);font-weight:700;text-align:center">Unlocked District 0${res.unlockedNext.num}: ${res.unlockedNext.name}</div>` : ''}
+          ${res.rankedUp ? `<div style="margin-top:10px;padding:8px 10px;border-radius:9px;background:rgba(255,209,102,0.16);color:#ffd166;font-weight:700;text-align:center">Rank Up: ${res.rank.code} &mdash; ${res.rank.name}</div>` : ''}
+          ${res.unlockedNext ? `<div style="margin-top:10px;padding:8px 10px;border-radius:9px;background:rgba(0,232,255,0.14);color:var(--cyan);font-weight:700;text-align:center">Unlocked Level ${res.unlockedNext.num}: ${res.unlockedNext.name}</div>` : ''}
           ${extraStatsHtml}
         </div>
         <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap">
-          <button type="button" class="btn" onclick="App.goHub()">3D World</button>
+          <button type="button" class="btn" onclick="App.goHub()">3D Map</button>
           <button type="button" class="btn" onclick="App.launchDistrict('${districtId}')">Replay</button>
           ${nextBtn}
         </div>
@@ -416,7 +532,7 @@ const App = (() => {
     openNPC(npcId);
   }
 
-  // ==================== BINARY VISUAL FIELD GUIDE ====================
+  // ==================== BINARY PLACE-VALUE GUIDE (BOTH DIRECTIONS!) ====================
   function openGuide() {
     SoundFX.unlock(); SoundFX.click();
     const pro = GameState.get().proMode;
@@ -424,31 +540,36 @@ const App = (() => {
     if (pro) {
       body.innerHTML = `
         <div class="diag-bar hint">
-          <span><strong>Pro Mode is active.</strong> The place-value guide is hidden while earning 2&times; Pro multipliers. Switch back to Standard HUD in the top bar whenever you want to review it.</span>
+          <span><strong>Pro 2&times; Mode is active.</strong> The place-value guide is hidden while you earn double score. Switch back to <strong>Hints: ON</strong> in the top bar anytime to review it.</span>
         </div>
       `;
     } else {
       body.innerHTML = `
-        <p style="font-size:14px;color:var(--text-secondary);margin:0 0 12px">
+        <p style="font-size:14px;color:var(--text-secondary);margin:0 0 10px">
           Binary is <strong>base-2</strong> using only <strong>0 (OFF)</strong> and <strong>1 (ON)</strong>. Each column <strong>doubles</strong> from right to left:
         </p>
-        <div style="display:grid;grid-template-columns:repeat(8,1fr);gap:6px;text-align:center;font-family:var(--font-mono);font-weight:700;margin-bottom:14px">
+        <div style="display:grid;grid-template-columns:repeat(8,1fr);gap:6px;text-align:center;font-family:var(--font-mono);font-weight:700;margin-bottom:12px">
           ${[128,64,32,16,8,4,2,1].map(w => `
-            <div style="padding:9px 2px;border-radius:10px;background:rgba(0,232,255,0.10);border:1.5px solid var(--cyan)">
+            <div style="padding:8px 2px;border-radius:10px;background:rgba(0,232,255,0.10);border:1.5px solid var(--cyan)">
               <div style="color:var(--gold);font-size:15px">${w}</div>
             </div>
           `).join('')}
         </div>
-        <div class="modal-band" style="font-size:14px;line-height:1.6;margin-bottom:12px">
-          <div style="color:var(--lime);font-weight:700;margin-bottom:4px">Worked Example: Convert Denary 42 &rarr; 8-Bit Binary</div>
-          <div>1. Does 128 fit in 42? No (0). Does 64 fit? No (0).</div>
-          <div>2. Does <strong>32</strong> fit? Yes (<strong>1</strong>). Left over: 42 &minus; 32 = 10.</div>
-          <div>3. Does 16 fit in 10? No (0). Does <strong>8</strong> fit? Yes (<strong>1</strong>). Left over: 10 &minus; 8 = 2.</div>
-          <div>4. Does 4 fit in 2? No (0). Does <strong>2</strong> fit? Yes (<strong>1</strong>). Left over: 0 &rarr; 1 is 0.</div>
-          <div style="margin-top:8px;color:var(--cyan);font-family:var(--font-mono);font-weight:700">Result: 00101010 = 32 + 8 + 2 = 42</div>
+        <div class="modal-band" style="font-size:14px;line-height:1.55;margin-bottom:10px">
+          <div style="color:var(--lime);font-weight:700;margin-bottom:4px">1. Denary &rarr; Binary (Biggest-First Trick): Convert 42</div>
+          <div>&bull; Does 128 or 64 fit in 42? No (0, 0).</div>
+          <div>&bull; Does <strong>32</strong> fit? Yes (<strong>1</strong>). Left over: 42 &minus; 32 = 10.</div>
+          <div>&bull; Does 16 fit in 10? No (0). Does <strong>8</strong> fit? Yes (<strong>1</strong>). Left over: 10 &minus; 8 = 2.</div>
+          <div>&bull; Does 4 fit? No (0). Does <strong>2</strong> fit? Yes (<strong>1</strong>). Left over: 0 &rarr; 1 is 0.</div>
+          <div style="margin-top:6px;color:var(--cyan);font-family:var(--font-mono);font-weight:700">Answer: 0010 1010 (32 + 8 + 2 = 42)</div>
+        </div>
+        <div class="modal-band" style="font-size:14px;line-height:1.55;margin-bottom:10px">
+          <div style="color:var(--gold);font-weight:700;margin-bottom:4px">2. Binary &rarr; Denary (Add the 1s): Convert 0101 0011</div>
+          <div>&bull; Look at every column with a <strong>1</strong>: that's <strong>64</strong>, <strong>16</strong>, <strong>2</strong>, and <strong>1</strong>.</div>
+          <div>&bull; Ignore all the 0s and add them up: 64 + 16 = 80, then + 2 + 1 = <strong>83</strong>!</div>
         </div>
         <p style="font-size:13px;color:var(--text-muted);margin:0">
-          <strong>Larger Binary:</strong> Keep doubling left &mdash; <code style="font-family:var(--font-mono);color:var(--text-main)">256, 512, 1024, 2048, 4096, 8192, 16384, 32768</code>.
+          <strong>Larger Binary (10–16 Bit):</strong> Keep doubling left &mdash; <code style="font-family:var(--font-mono);color:var(--text-main)">256, 512, 1024, 2048, 4096, 8192, 16384, 32768</code>.
         </p>
       `;
     }
@@ -510,7 +631,7 @@ const App = (() => {
   }
   function equipTrail(id) { SoundFX.click(); GameState.get().trail = id; GameState.save(); renderWorkshop(); }
 
-  // ==================== LEADERBOARD & DOSSIER ====================
+  // ==================== RANK LADDER & PROGRESS REPORT ====================
   function openLeaderboard() {
     SoundFX.unlock(); SoundFX.click();
     const st = GameState.get(), rk = GameState.getRank(), lb = GameState.getLeaderboard();
@@ -518,9 +639,9 @@ const App = (() => {
     document.getElementById('lb-rank-banner').innerHTML = `
       <img src="${window.ASSETS[rk.emblem]}" style="width:60px;height:60px;object-fit:contain" alt="${rk.name}" />
       <div style="flex:1">
-        <div style="font-size:12px;font-weight:700;color:var(--text-muted)">Standing #${myRow.pos} of ${lb.length}</div>
-        <div style="font-size:20px;font-weight:700;color:${rk.color}">${rk.code} ${rk.name}</div>
-        <div style="font-size:13px;color:var(--text-secondary)">${rk.next ? `${(rk.next.minXP - st.xp).toLocaleString()} XP to ${rk.next.name}` : 'Maximum Cyber Rank reached'}</div>
+        <div style="font-size:12px;font-weight:700;color:var(--text-muted)">Your Place: #${myRow.pos} of ${lb.length}</div>
+        <div style="font-size:20px;font-weight:700;color:${rk.color}">${rk.code}: ${rk.name}</div>
+        <div style="font-size:13px;color:var(--text-secondary)">${rk.next ? `${(rk.next.minXP - st.xp).toLocaleString()} XP to ${rk.next.name}` : 'Top Rank Reached!'}</div>
         <div class="xp-mini-bar" style="height:6px;margin-top:6px"><div class="xp-mini-fill" style="width:${Math.round(rk.progress * 100)}%"></div></div>
       </div>
     `;
@@ -528,7 +649,7 @@ const App = (() => {
       <div class="lb-row${r.isPlayer ? ' me' : ''}">
         <div class="lb-pos">#${r.pos}</div>
         <img src="${window.ASSETS[r.bot]}" alt="" />
-        <div style="flex:1"><strong style="font-size:14px">${r.name}${r.isPlayer ? ' (You)' : ''}</strong><div style="font-size:12px;color:${r.rank.color};font-weight:600">${r.rank.code} ${r.rank.name}</div></div>
+        <div style="flex:1"><strong style="font-size:14px">${r.name}${r.isPlayer ? ' (You)' : ''}</strong><div style="font-size:12px;color:${r.rank.color};font-weight:600">${r.rank.code}: ${r.rank.name}</div></div>
         <div style="font-weight:700;font-family:var(--font-mono);color:var(--gold)">${r.xp.toLocaleString()} XP</div>
       </div>
     `).join('');
@@ -545,20 +666,20 @@ const App = (() => {
       { key: 'fundamentals', label: 'Analogue vs Digital, Switches & Bits/Bytes' },
       { key: 'bit4',         label: '4-Bit Binary ↔ Denary (0–15)' },
       { key: 'bit8',         label: '8-Bit Place Values & Conversions (0–255)' },
-      { key: 'dataRep',      label: 'Data Representation (Pixels, RGB, ASCII, Sound)' },
+      { key: 'dataRep',      label: 'Data Representation (Images, RGB, ASCII, Sound)' },
       { key: 'largeBin',     label: 'Larger Binary Numbers (10-Bit to 16-Bit)' },
     ];
     const skillHtml = skillDefs.map(s => {
       const rec = st.skills[s.key] || { correct: 0, total: 0 };
       const pct = rec.total > 0 ? Math.round((rec.correct / rec.total) * 100) : 0;
-      return `<div class="skill-row"><div class="skill-top"><span>${s.label}</span><span style="font-family:var(--font-mono);color:${rec.total ? 'var(--cyan)' : 'var(--text-muted)'}">${rec.total ? `${pct}% (${rec.correct}/${rec.total})` : 'Not started'}</span></div><div class="skill-bar"><div class="skill-fill" style="width:${pct}%"></div></div></div>`;
+      return `<div class="skill-row"><div class="skill-top"><span>${s.label}</span><span style="font-family:var(--font-mono);color:${rec.total ? 'var(--cyan)' : 'var(--text-muted)'}">${rec.total ? `${pct}% (${rec.correct}/${rec.total})` : 'Not started yet'}</span></div><div class="skill-bar"><div class="skill-fill" style="width:${pct}%"></div></div></div>`;
     }).join('');
 
     const medalHtml = GameState.DISTRICTS.map(d => {
       const ds = st.districts[d.id];
       return `<div style="padding:10px 8px;border-radius:11px;background:rgba(7,11,24,0.62);border:1.5px solid ${ds.completed ? d.color : 'var(--border-subtle)'};text-align:center">
         <img src="${window.ASSETS[d.asset]}" style="width:38px;height:38px;object-fit:contain;${ds.completed ? '' : 'filter:grayscale(1) opacity(0.35)'}" alt="${d.name}" />
-        <div style="font-size:12px;font-weight:700;margin-top:4px">${d.name}</div>
+        <div style="font-size:12px;font-weight:700;margin-top:4px">Lvl ${d.num}: ${d.name}</div>
         <div style="font-family:var(--font-mono);font-size:14px;font-weight:700;color:${ds.grade === 'S+' ? 'var(--magenta)' : 'var(--gold)'}">${ds.grade || '—'}</div>
       </div>`;
     }).join('');
@@ -569,26 +690,26 @@ const App = (() => {
         <img src="${window.ASSETS[rk.emblem]}" style="width:58px;height:58px;object-fit:contain" alt="" />
         <div style="flex:1;min-width:170px">
           <div style="font-size:24px;font-weight:700">${st.callsign}${st.firstName ? ` <span style="font-size:15px;color:var(--text-secondary)">(${st.firstName})</span>` : ''}</div>
-          <div style="font-size:15px;font-weight:700;color:${rk.color}">${rk.code} ${rk.name}</div>
+          <div style="font-size:15px;font-weight:700;color:${rk.color}">${rk.code}: ${rk.name}</div>
         </div>
         <div style="text-align:right">
           <div style="font-size:12px;color:var(--text-muted);font-weight:600">Total XP</div>
           <div style="font-family:var(--font-mono);font-size:24px;font-weight:700;color:var(--gold)">${st.xp.toLocaleString()}</div>
-          <div style="font-size:12px;color:var(--text-muted)">Code: <strong style="color:var(--text-main);font-family:var(--font-mono)">${GameState.getVerificationCode()}</strong> &middot; ${mins}m</div>
+          <div style="font-size:12px;color:var(--text-muted)">Check Code: <strong style="color:var(--text-main);font-family:var(--font-mono)">${GameState.getVerificationCode()}</strong> &middot; ${mins}m</div>
         </div>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px;margin-bottom:14px">${medalHtml}</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));gap:8px;margin-bottom:14px">${medalHtml}</div>
       <div class="modal-band" style="margin-bottom:14px">
-        <div style="font-size:13px;font-weight:700;color:var(--gold);margin-bottom:10px">Skills Breakdown &mdash; ${doneCount}/6 Districts &middot; ${st.collectedShards.length}/12 Shards &middot; ${st.claimedQuests.length}/4 Quests</div>
+        <div style="font-size:13px;font-weight:700;color:var(--gold);margin-bottom:10px">Levels Completed: ${doneCount}/6 &middot; Fact Shards: ${st.collectedShards.length}/12 &middot; Side Quests: ${st.claimedQuests.length}/4</div>
         ${skillHtml}
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
         <div style="display:flex;align-items:center;gap:8px">
           <label for="dossier-fn" style="font-size:13px;color:var(--text-secondary);font-weight:600">First name:</label>
           <input id="dossier-fn" type="text" maxlength="18" value="${st.firstName || ''}" placeholder="Optional" onchange="App.updateFirstName(this.value)"
-                 style="background:rgba(6,10,24,0.94);color:#fff;border:1px solid var(--border-subtle);border-radius:8px;padding:5px 9px;font-family:var(--font-display);font-size:13px;width:135px" />
+                 style="background:rgba(6,10,24,0.94);color:#fff;border:1px solid var(--border-subtle);border-radius:8px;padding:5px 9px;font-family:var(--font-display);font-size:13px;width:145px" />
         </div>
-        <button type="button" class="btn btn-sm" onclick="App.closeModals();App.openTeacherModal()">${Icons.svg('sliders')} Teacher Controls</button>
+        <span style="font-size:12px;color:var(--text-muted)">Show this screen to your teacher at the end of the lesson!</span>
       </div>
     `;
     document.getElementById('modal-dossier').classList.add('open');
@@ -609,18 +730,49 @@ const App = (() => {
     HubWorld.playUnlockCinematic(fromId, toId);
   }
 
-  // ==================== TEACHER CONTROLS ====================
+  // ==================== PIN-GATED TEACHER CONTROLS ====================
+  function syncTeacherPresetLabels() {
+    const st = GameState.get();
+    const uBtn = document.getElementById('t-untimed-btn');
+    const cBtn = document.getElementById('t-calm-btn');
+    if (uBtn) uBtn.textContent = `Untimed Pace (L2 & L4): ${st.untimedMode ? 'ON' : 'OFF'}`;
+    if (cBtn) cBtn.textContent = `Calm Visuals: ${st.reducedMotion ? 'ON' : 'OFF'}`;
+  }
+
   function openTeacherModal() {
     document.getElementById('teacher-jump-grid').innerHTML = GameState.DISTRICTS.map(d =>
       `<button type="button" class="btn btn-sm" onclick="App.teacherJump('${d.id}')">Level ${d.num}: ${d.name}</button>`
     ).join('');
+    syncTeacherPresetLabels();
+    const authed = GameState.isTeacherAuthed();
+    document.getElementById('teacher-pin-gate').style.display = authed ? 'none' : 'block';
+    document.getElementById('teacher-panel-body').style.display = authed ? 'block' : 'none';
+    document.getElementById('teacher-pin-err').textContent = '';
+    const pinIn = document.getElementById('teacher-pin-input');
+    if (pinIn) pinIn.value = '';
     document.getElementById('modal-teacher').classList.add('open');
+    if (!authed && pinIn) setTimeout(() => pinIn.focus(), 60);
   }
+
+  function verifyTeacherPin() {
+    const pinIn = document.getElementById('teacher-pin-input');
+    if (pinIn && pinIn.value.trim() === TEACHER_PIN) {
+      SoundFX.success();
+      GameState.setTeacherAuthed(true);
+      document.getElementById('teacher-pin-gate').style.display = 'none';
+      document.getElementById('teacher-panel-body').style.display = 'block';
+    } else {
+      SoundFX.softBump();
+      document.getElementById('teacher-pin-err').textContent = 'Incorrect PIN. Ask your teacher!';
+      if (pinIn) { pinIn.value = ''; pinIn.focus(); }
+    }
+  }
+
   function teacherToggleUnlockAll() {
     const next = !GameState.isTeacherUnlockAll();
     GameState.setTeacherUnlockAll(next);
     HubWorld.renderQuickBar();
-    FX.toast('Teacher Controls (This Session Only)', next ? 'All 6 levels temporarily unlocked for demo.' : 'Strict Level 1→6 progression restored.', '#ff3b9a');
+    FX.toast('Teacher Controls (Session Only)', next ? 'All 6 levels unlocked for this session.' : 'Strict Level 1→6 progression restored.', '#ff3b9a');
   }
   function teacherGrantCredits() { GameState.addRewards(0, 1000); refreshTopBar(); FX.toast('Teacher Controls', '+1,000 test credits added.', '#ffd166'); }
   function teacherJump(id) { GameState.setTeacherUnlockAll(true); launchDistrict(id); }
@@ -637,14 +789,12 @@ const App = (() => {
   function closeModals() { document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open')); }
 
   return {
-    init, registerDistrict, refreshTopBar, toggleProMode, toggleMusic, toggleMute, toggleMotion,
+    init, registerDistrict, refreshTopBar, toggleProMode, toggleMusic, toggleMute, toggleMotion, toggleUntimedPace,
     randomizeCallsign, onSelectCallsign, finishOnboard,
     goHub, goHubWithUnlock, launchDistrict, beginDistrictNow, finishDistrict,
     openNPC, claimNPCQuest, openGuide,
     openWorkshop, buySkin, equipSkin, buyTrail, equipTrail,
     openLeaderboard, openDossier, updateFirstName, showShardFact,
-    openTeacherModal, teacherToggleUnlockAll, teacherGrantCredits, teacherJump, teacherResetSave, closeModals
+    openTeacherModal, verifyTeacherPin, teacherToggleUnlockAll, teacherGrantCredits, teacherJump, teacherResetSave, closeModals
   };
 })();
-
-window.addEventListener('DOMContentLoaded', () => App.init());

@@ -1,5 +1,5 @@
-// BITRUNNER // OVERCLOCK — Global Juice, Particles, Floating Popups & Screen Shake
-// Respects Reduced Motion accessibility setting automatically.
+// BITRUNNER 3D — Global Particles, Floating Popups & Screen Shake
+// Strictly honours Calm / Reduced Motion accessibility mode (zero shake, zero bursts/confetti when ON).
 
 const FX = (() => {
   let canvas = null;
@@ -23,17 +23,16 @@ const FX = (() => {
     canvas.height = window.innerHeight;
   }
 
-  function burst(x, y, color = '#00f0ff', count = 22, speed = 6) {
-    const reduced = GameState.get().reducedMotion;
-    const n = reduced ? Math.min(6, count) : count;
+  function burst(x, y, color = '#00e8ff', count = 22, speed = 6) {
+    if (GameState.get().reducedMotion) return;
     const colors = Array.isArray(color) ? color : [color, '#ffffff', '#ffd166'];
-    for (let i = 0; i < n; i++) {
-      const ang = (Math.PI * 2 * i) / n + (Math.random() - 0.5) * 0.4;
-      const spd = (0.35 + Math.random() * 0.85) * speed * (reduced ? 0.45 : 1);
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const spd = (0.35 + Math.random() * 0.85) * speed;
       particles.push({
         x, y,
         vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - (reduced ? 0.5 : 1.8),
+        vy: Math.sin(ang) * spd - 1.8,
         size: 3 + Math.random() * 5,
         color: colors[i % colors.length],
         life: 1.0,
@@ -46,10 +45,9 @@ const FX = (() => {
   }
 
   function confetti(count = 65) {
-    const reduced = GameState.get().reducedMotion;
-    const n = reduced ? 16 : count;
-    const cols = ['#00f0ff', '#ff2e93', '#9cff00', '#ffd166', '#c084fc', '#ffffff'];
-    for (let i = 0; i < n; i++) {
+    if (GameState.get().reducedMotion) return;
+    const cols = ['#00e8ff', '#ff3b9a', '#a3f71b', '#ffd166', '#c084fc', '#ffffff'];
+    for (let i = 0; i < count; i++) {
       particles.push({
         x: Math.random() * window.innerWidth,
         y: -15 - Math.random() * 80,
@@ -67,6 +65,7 @@ const FX = (() => {
   }
 
   function popup(x, y, text, color = '#ffd166', size = 22) {
+    if (GameState.get().reducedMotion) return;
     floats.push({
       x, y, text, color, size,
       vy: -1.4,
@@ -76,13 +75,13 @@ const FX = (() => {
   }
 
   function popupEl(el, text, color = '#ffd166', size = 22) {
-    if (!el) return;
+    if (!el || GameState.get().reducedMotion) return;
     const r = el.getBoundingClientRect();
     popup(r.left + r.width / 2, r.top + r.height * 0.3, text, color, size);
   }
 
-  function burstEl(el, color = '#00f0ff', count = 20) {
-    if (!el) return;
+  function burstEl(el, color = '#00e8ff', count = 20) {
+    if (!el || GameState.get().reducedMotion) return;
     const r = el.getBoundingClientRect();
     burst(r.left + r.width / 2, r.top + r.height / 2, color, count);
   }
@@ -106,7 +105,7 @@ const FX = (() => {
     }, 26);
   }
 
-  function toast(title, subtitle = '', color = '#00f0ff') {
+  function toast(title, subtitle = '', color = '#00e8ff') {
     const host = document.getElementById('toast-stack');
     if (!host) return;
     const el = document.createElement('div');
@@ -162,7 +161,7 @@ const FX = (() => {
       if (f.life <= 0) { floats.splice(i, 1); continue; }
       ctx.save();
       ctx.globalAlpha = Math.min(1, f.life * 1.4);
-      ctx.font = `900 ${f.size}px 'Segoe UI', system-ui, sans-serif`;
+      ctx.font = `700 ${f.size}px "Space Grotesk", sans-serif`;
       ctx.textAlign = 'center';
       ctx.lineWidth = 5;
       ctx.strokeStyle = 'rgba(7, 11, 24, 0.9)';

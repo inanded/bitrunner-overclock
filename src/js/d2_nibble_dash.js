@@ -1,13 +1,13 @@
-// LEVEL 2: 4-BIT HOVER DASH — Guided 4-Bit Interactive Warm-Up + Real-Time 3D Three.js Neon Runner!
-// Teaches 4-Bit Binary ↔ Denary (0–15) clearly BEFORE launching into the 3D synthwave highway!
+// LEVEL 2: 4-BIT HOVER DASH — Guided 4-Bit Warm-Up + Real-Time 3D Neon Runner
+// Includes auto-pause on modals, Pause [P], Untimed Pace, aligned decode tiles, diagnostic distractors & scaffold fade!
 
 const District2 = (() => {
   let root = null, mount = null;
   let renderer = null, scene = null, camera = null;
-  let rafId = null, running = false, clock = null, keyHandler = null;
+  let rafId = null, running = false, paused = false, clock = null, keyHandler = null;
 
-  let phase = 'warmup'; // 'warmup' (2 guided interactive checks) -> 'race' (10 3D gates)
-  let warmStep = 0;     // 0 = build 6 (d2b), 1 = decode 1011 (b2d)
+  let phase = 'warmup'; // 'warmup' (2 guided untimed checks) -> 'race' (10 3D gates)
+  let warmStep = 0;
 
   const TOTAL_GATES = 10;
   let gates = [], gateIdx = 0;
@@ -19,6 +19,22 @@ const District2 = (() => {
   let gateZ = -60, boostVel = 0, hitStop = 0;
   let botPivot = null, gateGroup = null, lanePillars = [], roadStripes = [], arches3D = [], shards3D = [], botX = 0;
 
+  // Diagnostic distractors targeting common Year 7 errors (reversed bits, off-by-1, bit-count)
+  function makeDiagnosticLanes(val) {
+    const b = UI.valueToBits(val, 4);
+    const reversedVal = UI.bitsToValue([...b].reverse());
+    const bitCount = b.reduce((a, x) => a + x, 0);
+    const candidates = [reversedVal, val + 1, val - 1, val + 2, val - 2, bitCount, val ^ 1, val ^ 2]
+      .filter(v => v >= 0 && v <= 15 && v !== val);
+    const opts = new Set([val]);
+    for (const c of candidates) {
+      if (opts.size >= 3) break;
+      opts.add(c);
+    }
+    while (opts.size < 3) opts.add(Math.floor(Math.random() * 16));
+    return Array.from(opts).sort(() => Math.random() - 0.5);
+  }
+
   function makeGatePlan() {
     const used = new Set();
     const pickVal = (min, max) => {
@@ -29,24 +45,21 @@ const District2 = (() => {
       return 9;
     };
     const list = [];
-    // Gates 1..4: Denary -> 4-Bit
-    for (let i = 0; i < 4; i++) list.push({ mode: 'd2b', val: pickVal(i === 0 ? 3 : 2, i === 0 ? 10 : 15) });
-    // Gates 5..7: 4-Bit -> Denary (3 lanes)
+    // Gates 1..4: Guided Denary -> 4-Bit (includes 0 on Gate 3 so zero is explicitly tested!)
+    list.push({ mode: 'd2b', val: pickVal(3, 9) });
+    list.push({ mode: 'd2b', val: pickVal(10, 14) });
+    list.push({ mode: 'd2b', val: 0 });
+    list.push({ mode: 'd2b', val: pickVal(5, 15) });
+    // Gates 5..7: 4-Bit -> Denary (aligned columns + diagnostic lanes)
     for (let i = 0; i < 3; i++) {
       const val = pickVal(3, 15);
-      const opts = new Set([val]);
-      while (opts.size < 3) opts.add(1 + Math.floor(Math.random() * 15));
-      list.push({ mode: 'b2d', val, bin: val.toString(2).padStart(4, '0'), lanes: Array.from(opts).sort(() => Math.random() - 0.5) });
+      list.push({ mode: 'b2d', val, bin: val.toString(2).padStart(4, '0'), lanes: makeDiagnosticLanes(val) });
     }
-    // Gates 8..10: Mixed Finale
+    // Gates 8..10: Independent Mixed Practice (live sum faded out!)
     for (let i = 0; i < 3; i++) {
-      const val = pickVal(5, 15);
+      const val = pickVal(4, 15);
       if (i % 2 === 0) list.push({ mode: 'd2b', val });
-      else {
-        const opts = new Set([val]);
-        while (opts.size < 3) opts.add(1 + Math.floor(Math.random() * 15));
-        list.push({ mode: 'b2d', val, bin: val.toString(2).padStart(4, '0'), lanes: Array.from(opts).sort(() => Math.random() - 0.5) });
-      }
+      else list.push({ mode: 'b2d', val, bin: val.toString(2).padStart(4, '0'), lanes: makeDiagnosticLanes(val) });
     }
     return list;
   }
@@ -54,16 +67,16 @@ const District2 = (() => {
   function start(container) {
     root = container;
     SoundFX.setMood('puzzle');
-    phase = 'warmup'; warmStep = 0;
+    phase = 'warmup'; warmStep = 0; paused = false;
     bits = [0, 0, 0, 0]; selectedLane = 1;
     score = 0; streak = 0; correctCount = 0; totalCount = 0;
     renderWarmup();
   }
 
-  // ==================== GUIDED INTERACTIVE 4-BIT WARM-UP (UNTIMED!) ====================
-  function renderWarmup() {
+  // ==================== GUIDED INTERACTIVE 4-BIT WARM-UP (UNTIMED, NON-PUNITIVE!) ====================
+  function renderWarmup(focusIdx = -1) {
     UI.setMetrics([
-      { label: 'Stage', val: `Trainer ${warmStep + 1}/2`, color: 'var(--gold)' },
+      { label: 'Stage', val: `Warm-Up ${warmStep + 1}/2`, color: 'var(--gold)' },
       { label: 'Score', val: score.toLocaleString(), color: 'var(--lime)' },
     ]);
 
@@ -73,50 +86,47 @@ const District2 = (() => {
       root.innerHTML = `
         <div class="panel-card" style="display:flex;flex-direction:column;gap:14px;flex:1;justify-content:center;align-items:center">
           <div style="width:100%;padding-bottom:10px;border-bottom:1px solid var(--border-subtle)">
-            <h2 style="margin:0 0 4px;font-size:20px">Quick Trainer (1 of 2): Convert a Number into 4-Bit Binary</h2>
-            <p style="margin:0;font-size:14px;color:var(--text-secondary)">A 4-bit binary number uses columns <strong>8, 4, 2, 1</strong>. Flip switches ON (<strong>1</strong>) so the active columns add up to <strong>6</strong>!</p>
+            <h2 style="margin:0 0 4px;font-size:20px">Quick Warm-Up (1 of 2): Build a 4-Bit Binary Number</h2>
+            <p class="learn-strip" style="margin:6px 0 0;padding:8px 12px"><span>A 4-bit nibble uses place values <strong>8, 4, 2, 1</strong>. Flip switches ON (<strong>1</strong>) so the active columns add up to <strong>6</strong>!</span></p>
           </div>
 
-          <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center">
-            <div class="metric-box" style="min-width:130px;border-color:var(--gold)"><div class="metric-label">Target Denary</div><div class="metric-val" style="font-size:32px;color:var(--gold)">6</div></div>
-            <div class="metric-box" style="min-width:130px;border-color:var(--cyan)"><div class="metric-label">Your Total</div><div class="metric-val" style="font-size:32px">${cur}</div></div>
-            <div class="metric-box" style="min-width:150px;border-color:${diff === 0 ? 'var(--lime)' : 'var(--border-strong)'}">
-              <div class="metric-label">Still Needed</div>
-              <div class="metric-val" style="font-size:24px;color:${diff === 0 ? 'var(--lime)' : 'var(--text-main)'}">${diff === 0 ? 'EXACT!' : (diff > 0 ? `+${diff}` : `${diff}`)}</div>
+          <div class="math-hud" style="width:100%">
+            <div class="math-chip target"><div class="math-chip-lbl">Target Denary</div><div class="math-chip-val">6</div></div>
+            <div class="math-chip current"><div class="math-chip-lbl">Your Total</div><div class="math-chip-val">${cur}</div></div>
+            <div class="math-chip ${diff === 0 ? 'need-exact' : (diff < 0 ? 'need-over' : 'need-under')}">
+              <div class="math-chip-lbl">Still Needed</div>
+              <div class="math-chip-val">${diff === 0 ? 'EXACT!' : (diff > 0 ? `+${diff} more` : `Over by ${Math.abs(diff)}`)}</div>
             </div>
           </div>
 
           <div id="d2-warm-bits"></div>
 
           <div class="diag-bar ${diff === 0 ? 'good' : ''}" style="width:100%">
-            <span>${diff === 0 ? '<strong>Perfect!</strong> 4 + 2 = 6, so 6 in 4-bit binary is <strong>0110</strong>!' : `Tip: Turn ON <strong>4</strong> and <strong>2</strong> (leave 8 and 1 OFF). Current sum: <strong>${UI.formatBreakdown(bits)} = ${cur}</strong>.`}</span>
+            <span>${diff === 0 ? '<strong>Spot on!</strong> 4 + 2 = 6, so 6 in 4-bit binary is <strong>0110</strong>!' : `Tip: Turn ON <strong>4</strong> and <strong>2</strong> (leave 8 and 1 OFF). Current sum: <strong>${UI.formatBreakdown(bits)} = ${cur}</strong>.`}</span>
             <button type="button" id="d2-warm-go" class="btn ${diff === 0 ? 'btn-lime' : 'btn-primary'}">Check &amp; Continue</button>
           </div>
         </div>
       `;
       UI.renderBitBoard(document.getElementById('d2-warm-bits'), {
-        bits, showWeights: true,
-        onToggle: (i) => { bits[i] = bits[i] ? 0 : 1; renderWarmup(); }
+        bits, showWeights: true, focusIdx,
+        onToggle: (i) => { bits[i] = bits[i] ? 0 : 1; renderWarmup(i); }
       });
       document.getElementById('d2-warm-go').addEventListener('click', (e) => {
-        totalCount++;
         const ok = UI.bitsToValue(bits) === 6;
-        GameState.recordSkill('bit4', ok);
         if (ok) {
-          correctCount++; score += 120; SoundFX.success(); FX.burstEl(e.currentTarget, '#a3f71b', 24);
-          warmStep = 1; setTimeout(renderWarmup, 450);
+          score += 100; SoundFX.success(); FX.burstEl(e.currentTarget, '#a3f71b', 24);
+          warmStep = 1; setTimeout(() => renderWarmup(), 420);
         } else {
           SoundFX.softBump(); FX.shake(4);
         }
       });
     } else {
-      // Warmup 2: Decode 1011 -> 11
       const targetBits = [1, 0, 1, 1];
       root.innerHTML = `
         <div class="panel-card" style="display:flex;flex-direction:column;gap:14px;flex:1;justify-content:center;align-items:center">
           <div style="width:100%;padding-bottom:10px;border-bottom:1px solid var(--border-subtle)">
-            <h2 style="margin:0 0 4px;font-size:20px">Quick Trainer (2 of 2): Read a 4-Bit Binary Number</h2>
-            <p style="margin:0;font-size:14px;color:var(--text-secondary)">When a gate shows binary like <strong>1011</strong>, add every column where the switch is <strong>1 (ON)</strong>, then steer into that Denary lane!</p>
+            <h2 style="margin:0 0 4px;font-size:20px">Quick Warm-Up (2 of 2): Read a 4-Bit Binary Number</h2>
+            <p class="learn-strip" style="margin:6px 0 0;padding:8px 12px"><span>When a gate shows binary like <strong>1011</strong>, add every column with a <strong>1 (ON)</strong>, then steer into that Denary lane!</span></p>
           </div>
 
           <div class="bit-board">
@@ -129,7 +139,7 @@ const District2 = (() => {
             `).join('')}
           </div>
 
-          <div style="font-family:var(--font-mono);font-size:16px;color:var(--gold);font-weight:700">Lit columns: 8 + 2 + 1 = ?</div>
+          <div style="font-family:var(--font-mono);font-size:16px;color:var(--gold);font-weight:700">Glowing 1 columns: 8 + 2 + 1 = ?</div>
 
           <div class="choice-grid" style="max-width:480px;width:100%">
             ${[9, 11, 13].map(v => `<button type="button" class="choice-card" style="font-size:24px;font-family:var(--font-mono);color:var(--cyan)" data-wans="${v}">${v}</button>`).join('')}
@@ -141,16 +151,13 @@ const District2 = (() => {
       root.querySelectorAll('[data-wans]').forEach(btn => {
         btn.addEventListener('click', () => {
           const v = parseInt(btn.dataset.wans, 10);
-          totalCount++;
-          const ok = v === 11;
-          GameState.recordSkill('bit4', ok);
-          if (ok) {
-            correctCount++; score += 120; SoundFX.success(); FX.burstEl(btn, '#a3f71b', 28);
-            setTimeout(start3DRace, 500);
+          if (v === 11) {
+            score += 100; SoundFX.success(); FX.burstEl(btn, '#a3f71b', 28);
+            setTimeout(start3DRace, 480);
           } else {
             SoundFX.softBump(); FX.shake(4);
             const d = document.getElementById('d2-w2-diag'); d.className = 'diag-bar hint';
-            d.innerHTML = '<span><strong>Hint:</strong> Look at the lit switches: <strong>8 + 2 + 1</strong>!</span>';
+            d.innerHTML = '<span><strong>Hint:</strong> Add the glowing 1 columns: <strong>8 + 2 + 1</strong>!</span>';
           }
         });
       });
@@ -176,22 +183,40 @@ const District2 = (() => {
     return tex;
   }
 
+  function isLiveHelperActive() {
+    // Gradual Scaffold Fade: live sum + green pre-glow ON for Gates 1–4, OFF for Gates 5–10!
+    return !GameState.get().proMode && gateIdx < 4;
+  }
+
   function start3DRace() {
-    phase = 'race';
+    phase = 'race'; paused = false;
     SoundFX.setMood('action');
     gates = makeGatePlan();
     gateIdx = 0; bits = [0, 0, 0, 0]; selectedLane = 1; botX = 0;
     gateZ = -60; boostVel = 0; hitStop = 0; shards3D = [];
 
     root.innerHTML = `
-      <div class="panel-card" style="padding:12px;display:flex;flex-direction:column;gap:10px;flex:1">
-        <div style="position:relative;width:100%;height:280px;border-radius:14px;overflow:hidden;border:1.5px solid var(--border-subtle);background:#050817">
+      <div class="panel-card" style="padding:12px;display:flex;flex-direction:column;gap:9px;flex:1">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <span id="d2-tier-chip" class="mod-chip">Guided Gates 1–4 &middot; Live Sum ON</span>
+          <div style="display:flex;gap:7px;align-items:center">
+            <button type="button" id="d2-untimed-btn" class="btn btn-sm ${GameState.get().untimedMode ? 'btn-lime' : ''}" onclick="App.toggleUntimedPace()">
+              ${GameState.get().untimedMode ? 'Untimed Pace: ON' : 'Untimed Pace: OFF'}
+            </button>
+            <button type="button" id="d2-pause-btn" class="btn btn-sm">${Icons.svg('pause')} Pause [P]</button>
+          </div>
+        </div>
+        <div style="position:relative;width:100%;height:255px;border-radius:14px;overflow:hidden;border:1.5px solid var(--border-subtle);background:#050817">
           <div id="d2-3d-mount" style="width:100%;height:100%"></div>
-          <div id="d2-hud-banner" style="position:absolute;top:12px;left:50%;transform:translateX(-50%);padding:7px 20px;border-radius:999px;background:rgba(6,11,26,0.92);border:2px solid var(--cyan);font-weight:700;font-size:17px;white-space:nowrap;pointer-events:none"></div>
+          <div id="d2-hud-banner" style="position:absolute;top:10px;left:50%;transform:translateX(-50%);padding:6px 16px;border-radius:14px;background:rgba(6,11,26,0.94);border:2px solid var(--cyan);font-weight:700;font-size:16px;white-space:nowrap;pointer-events:none"></div>
+          <div id="d2-pause-overlay" style="display:none;position:absolute;inset:0;background:rgba(4,8,20,0.78);align-items:center;justify-content:center;flex-direction:column;gap:10px">
+            <div style="font-size:22px;font-weight:700;color:var(--gold)">Race Paused</div>
+            <button type="button" id="d2-resume-btn" class="btn btn-primary">Resume [P]</button>
+          </div>
         </div>
         <div id="d2-controls" style="display:flex;flex-direction:column;gap:8px;align-items:center"></div>
         <div id="d2-diag" class="diag-bar">
-          <span>Match the approaching gate! Use <span class="kbd">1–4</span> for switches, <span class="kbd">A/W/D</span> for lanes, and <span class="kbd">Space</span> to boost!</span>
+          <span>Match the approaching gate! Click switches (or <span class="kbd">A/W/D</span> for lanes) and press <span class="kbd">Space</span> to smash through!</span>
         </div>
       </div>
     `;
@@ -199,18 +224,29 @@ const District2 = (() => {
     mount = document.getElementById('d2-3d-mount');
     init3D();
 
+    const togglePause = () => {
+      paused = !paused;
+      SoundFX.click();
+      document.getElementById('d2-pause-overlay').style.display = paused ? 'flex' : 'none';
+      document.getElementById('d2-pause-btn').innerHTML = paused ? `${Icons.svg('play')} Resume [P]` : `${Icons.svg('pause')} Pause [P]`;
+    };
+    document.getElementById('d2-pause-btn').addEventListener('click', togglePause);
+    document.getElementById('d2-resume-btn').addEventListener('click', togglePause);
+
     keyHandler = (e) => {
       if (!running || document.querySelector('.modal-backdrop.open')) return;
+      const k = e.key.toLowerCase();
+      if (k === 'p') { e.preventDefault(); togglePause(); return; }
+      if (paused) return;
       const g = gates[gateIdx]; if (!g) return;
       if (g.mode === 'd2b') {
         if (['1','2','3','4'].includes(e.key)) {
           const i = parseInt(e.key, 10) - 1;
           bits[i] = bits[i] ? 0 : 1;
           SoundFX.bitFlip(bits[i] === 1, 3 - i);
-          refreshGateVisual(); renderControls();
+          refreshGateVisual(); renderControls(i);
         } else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); triggerBoost(); }
       } else {
-        const k = e.key.toLowerCase();
         if (k === 'arrowleft' || k === 'a' || k === '1')  { selectedLane = 0; SoundFX.click(); renderControls(); }
         if (k === 'arrowup' || k === 'w' || k === '2')    { selectedLane = 1; SoundFX.click(); renderControls(); }
         if (k === 'arrowright' || k === 'd' || k === '3') { selectedLane = 2; SoundFX.click(); renderControls(); }
@@ -232,17 +268,18 @@ const District2 = (() => {
     scene.background = new THREE.Color(0x060a18);
     scene.fog = new THREE.FogExp2(0x080c22, 0.015);
 
-    camera = new THREE.PerspectiveCamera(60, (mount.clientWidth || 760) / 280, 0.2, 160);
+    camera = new THREE.PerspectiveCamera(60, (mount.clientWidth || 760) / 255, 0.2, 160);
     camera.position.set(0, 4.3, 7.6);
     camera.lookAt(0, 1.5, -18);
 
     renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(mount.clientWidth || 760, 280, false);
+    renderer.setSize(mount.clientWidth || 760, 255, false);
     mount.innerHTML = '';
     mount.appendChild(renderer.domElement);
 
     renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (paused) return;
       const g = gates[gateIdx]; if (!g || g.mode !== 'b2d') return;
       const r = renderer.domElement.getBoundingClientRect();
       const f = (e.clientX - r.left) / r.width;
@@ -303,11 +340,13 @@ const District2 = (() => {
   function spawnCurrentGate() {
     if (gateGroup) { scene.remove(gateGroup); gateGroup = null; }
     const g = gates[gateIdx]; if (!g) return;
+    // On Target 0 gate, start with 1 switch ON so students actively turn it OFF!
+    bits = (g.mode === 'd2b' && g.val === 0) ? [0, 1, 0, 0] : [0, 0, 0, 0];
     gateZ = -60; boostVel = 0;
     gateGroup = new THREE.Group(); gateGroup.position.set(0, 0, gateZ);
 
     if (g.mode === 'd2b') {
-      const tex = makeTextTexture(String(g.val), 'rgba(220, 24, 110, 0.88)', '#ffffff', 'MAKE THIS IN 4-BIT BINARY');
+      const tex = makeTextTexture(String(g.val), 'rgba(200, 22, 102, 0.90)', '#ffffff', 'MAKE THIS IN 4-BIT BINARY');
       const panel = new THREE.Mesh(new THREE.BoxGeometry(10.6, 3.6, 0.45), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.94 }));
       panel.position.y = 2.0; panel.name = 'mainPanel';
       gateGroup.add(panel);
@@ -320,16 +359,28 @@ const District2 = (() => {
       });
     }
     scene.add(gateGroup);
+    const chip = document.getElementById('d2-tier-chip');
+    if (chip) {
+      chip.textContent = isLiveHelperActive()
+        ? 'Guided Gates 1–4 · Live Sum ON'
+        : (GameState.get().proMode ? 'PRO 2× Mode · Place Values Hidden' : 'Solo Gates 5–10 · Place Values ON (No Live Sum)');
+    }
     updateBanner();
   }
 
   function refreshGateVisual() {
     const g = gates[gateIdx];
     if (!g || g.mode !== 'd2b' || !gateGroup) return;
-    const matched = UI.bitsToValue(bits) === g.val;
+    const showLive = isLiveHelperActive();
+    const matched = showLive && UI.bitsToValue(bits) === g.val;
     const panel = gateGroup.getObjectByName('mainPanel');
     if (panel) {
-      panel.material.map = makeTextTexture(String(g.val), matched ? 'rgba(92, 200, 0, 0.94)' : 'rgba(220, 24, 110, 0.88)', '#ffffff', matched ? 'MATCHED — PRESS SPACE!' : 'MAKE THIS IN 4-BIT BINARY');
+      panel.material.map = makeTextTexture(
+        String(g.val),
+        matched ? 'rgba(92, 200, 0, 0.94)' : 'rgba(200, 22, 102, 0.90)',
+        '#ffffff',
+        matched ? 'MATCHED — PRESS SPACE!' : 'MAKE THIS IN 4-BIT BINARY'
+      );
       panel.material.needsUpdate = true;
     }
     updateBanner();
@@ -339,15 +390,30 @@ const District2 = (() => {
     const el = document.getElementById('d2-hud-banner');
     const g = gates[gateIdx]; if (!el || !g) return;
     const pro = GameState.get().proMode;
+    const showLive = isLiveHelperActive();
+
     if (g.mode === 'd2b') {
-      const cur = UI.bitsToValue(bits), diff = g.val - cur, ok = diff === 0;
+      const cur = UI.bitsToValue(bits), diff = g.val - cur, ok = showLive && diff === 0;
       el.style.borderColor = ok ? 'var(--lime)' : 'var(--magenta)';
       el.innerHTML = ok
         ? `<span style="color:var(--lime)">MATCHED (${bits.join('')}) &mdash; BOOST NOW!</span>`
-        : `TARGET: <span style="color:var(--gold);font-family:var(--font-mono)">${g.val}</span>${pro ? ' &middot; PRO 1.5&times;' : ` &middot; Your Total: <span style="color:var(--cyan);font-family:var(--font-mono)">${cur}</span> (${diff > 0 ? `need +${diff}` : `${diff}`})`}`;
+        : `TARGET: <span style="color:var(--gold);font-family:var(--font-mono);font-size:20px">${g.val}</span>${
+            pro ? ' &middot; PRO 2&times;'
+              : (showLive
+                ? ` &middot; Your Total: <span style="color:var(--cyan);font-family:var(--font-mono)">${cur}</span> (${diff > 0 ? `need +${diff}` : `${diff}`})`
+                : ' &middot; Solo Practice (flip switches &amp; smash!)')
+          }`;
     } else {
+      // Vertically aligned 8 4 2 1 place values directly above each binary digit!
       el.style.borderColor = 'var(--cyan)';
-      el.innerHTML = `DECODE 4-BIT: <span style="font-family:var(--font-mono);color:var(--cyan);letter-spacing:3px">${g.bin}</span> ${pro ? '' : '<span style="font-size:13px;color:var(--gold)">(8 &middot; 4 &middot; 2 &middot; 1)</span>'}`;
+      const cols = g.bin.split('').map((d, i) => `
+        <span style="display:inline-flex;flex-direction:column;align-items:center;min-width:26px;padding:2px 4px;border-radius:6px;
+          background:${d === '1' ? 'rgba(0,232,255,0.22)' : 'rgba(255,255,255,0.06)'};border:1px solid ${d === '1' ? 'var(--cyan)' : 'rgba(255,255,255,0.14)'}">
+          <span style="font-size:12px;color:${pro ? 'rgba(255,255,255,0.35)' : 'var(--gold)'};line-height:1.1">${pro ? '?' : Math.pow(2, 3 - i)}</span>
+          <span style="font-size:17px;color:${d === '1' ? '#ffffff' : 'var(--text-muted)'};line-height:1.1">${d}</span>
+        </span>
+      `).join('');
+      el.innerHTML = `<span style="display:inline-flex;align-items:center;gap:8px;font-family:var(--font-mono)"><span>DECODE:</span>${cols}</span>`;
     }
   }
 
@@ -363,24 +429,28 @@ const District2 = (() => {
   }
 
   function triggerBoost() {
+    if (paused) return;
     const g = gates[gateIdx]; if (!g) return;
     const match = g.mode === 'd2b' ? (UI.bitsToValue(bits) === g.val) : (g.lanes[selectedLane] === g.val);
     if (match) { boostVel = 78; SoundFX.patchBeam(); }
-    else resolveGate();
+    else resolveGate(false);
   }
 
-  function resolveGate() {
+  function resolveGate(fromTimeout = false) {
     const g = gates[gateIdx]; if (!g) return;
-    totalCount++;
     const pro = GameState.get().proMode;
     const ok = g.mode === 'd2b' ? (UI.bitsToValue(bits) === g.val) : (g.lanes[selectedLane] === g.val);
-    GameState.recordSkill('bit4', ok);
+    // Don't double-penalise passive timeout bounces if student didn't submit
+    if (!fromTimeout || ok) {
+      totalCount++;
+      GameState.recordSkill('bit4', ok);
+    }
     const diag = document.getElementById('d2-diag');
 
     if (ok) {
       streak++; correctCount++;
       const mult = Math.min(5, 1 + Math.floor(streak / 2));
-      const pts = Math.round((165 * mult + (gateZ < -20 ? 75 : 0)) * (pro ? 1.5 : 1));
+      const pts = Math.round((165 * mult + (gateZ < -20 ? 75 : 0)) * (pro ? 2 : 1));
       score += pts;
       hitStop = GameState.get().reducedMotion ? 0 : 0.055;
       SoundFX.gateSmash(streak);
@@ -391,23 +461,23 @@ const District2 = (() => {
       diag.className = 'diag-bar good';
       diag.innerHTML = `<span><strong>Clean Smash!</strong> <code style="font-family:var(--font-mono)">${g.val.toString(2).padStart(4, '0')}</code> = <strong>${g.val}</strong> (${UI.formatBreakdown(UI.valueToBits(g.val, 4))})</span>`;
 
-      gateIdx++; bits = [0, 0, 0, 0]; selectedLane = 1;
+      gateIdx++; selectedLane = 1;
       updateMetrics();
       if (gateIdx >= TOTAL_GATES) {
         stop();
-        setTimeout(() => App.finishDistrict('d2', score, correctCount / totalCount), 650);
+        setTimeout(() => App.finishDistrict('d2', score, totalCount > 0 ? correctCount / totalCount : 1), 650);
         return;
       }
       spawnCurrentGate(); renderControls();
     } else {
-      streak = 0; SoundFX.softBump(); FX.shake(6);
-      gateZ = Math.min(gateZ, -38); boostVel = 0;
+      streak = 0; SoundFX.softBump(); FX.shake(5);
+      gateZ = Math.min(gateZ, -48); boostVel = 0;
       diag.className = 'diag-bar hint';
       if (g.mode === 'd2b') {
         const cur = UI.bitsToValue(bits), diff = g.val - cur;
-        diag.innerHTML = `<span><strong>Check math:</strong> Your switches = <strong>${cur}</strong> (${UI.formatBreakdown(bits)}), target is <strong>${g.val}</strong> (${diff > 0 ? `add +${diff}` : `remove ${Math.abs(diff)}`})!</span>`;
+        diag.innerHTML = `<span><strong>Check maths:</strong> Your switches = <strong>${cur}</strong> (${UI.formatBreakdown(bits)}), target is <strong>${g.val}</strong> (${diff > 0 ? `add +${diff}` : `remove ${Math.abs(diff)}`})!</span>`;
       } else {
-        diag.innerHTML = `<span><strong>Check math:</strong> Add the active <strong>8, 4, 2, 1</strong> bits in <strong style="font-family:var(--font-mono)">${g.bin}</strong> and pick that lane!</span>`;
+        diag.innerHTML = `<span><strong>Check maths:</strong> Add the glowing <strong>8, 4, 2, 1</strong> columns in <strong style="font-family:var(--font-mono)">${g.bin}</strong> and pick that lane!</span>`;
       }
       updateMetrics();
     }
@@ -422,24 +492,30 @@ const District2 = (() => {
     ]);
   }
 
-  function renderControls() {
+  function renderControls(focusIdx = -1) {
     const host = document.getElementById('d2-controls');
     const g = gates[gateIdx]; if (!host || !g) return;
     const pro = GameState.get().proMode;
+    const showLive = isLiveHelperActive();
+    const uBtn = document.getElementById('d2-untimed-btn');
+    if (uBtn) {
+      uBtn.textContent = GameState.get().untimedMode ? 'Untimed Pace: ON' : 'Untimed Pace: OFF';
+      uBtn.className = `btn btn-sm${GameState.get().untimedMode ? ' btn-lime' : ''}`;
+    }
 
     if (g.mode === 'd2b') {
-      const ready = UI.bitsToValue(bits) === g.val;
+      const ready = showLive && UI.bitsToValue(bits) === g.val;
       host.innerHTML = `
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center">
           <div id="d2-bit-host"></div>
           <button type="button" id="d2-boost-btn" class="btn ${ready ? 'btn-lime' : 'btn-primary'}" style="padding:14px 18px">
-            ${ready ? `${Icons.svg('bolt')} Turbo Smash [Space]` : 'Check Shield [Space]'}
+            ${ready ? `${Icons.svg('bolt')} Turbo Smash [Space]` : 'Check & Smash [Space]'}
           </button>
         </div>
       `;
       UI.renderBitBoard(document.getElementById('d2-bit-host'), {
-        bits, showWeights: !pro,
-        onToggle: (idx) => { bits[idx] = bits[idx] ? 0 : 1; refreshGateVisual(); renderControls(); }
+        bits, showWeights: !pro, focusIdx,
+        onToggle: (idx) => { bits[idx] = bits[idx] ? 0 : 1; refreshGateVisual(); renderControls(idx); }
       });
       document.getElementById('d2-boost-btn').addEventListener('click', triggerBoost);
     } else {
@@ -464,18 +540,31 @@ const District2 = (() => {
     if (!running) return;
     rafId = requestAnimationFrame(loop);
     const dt = Math.min(0.05, clock.getDelta());
+    // Auto-pause whenever ANY modal (like Binary Guide) is open or player pressed Pause!
+    if (paused || document.querySelector('.modal-backdrop.open')) {
+      renderer.render(scene, camera);
+      return;
+    }
     if (hitStop > 0) { hitStop -= dt; renderer.render(scene, camera); return; }
 
     const reduced = GameState.get().reducedMotion;
-    const baseSpd = (6.0 + gateIdx * 0.38 + boostVel) * (reduced ? 0.72 : 1);
-    const worldSpd = baseSpd * 1.65;
-    roadStripes.forEach(s => { s.position.z += worldSpd * dt; if (s.position.z > 8) s.position.z -= 16 * 6.5; });
-    lanePillars.forEach(p => { p.position.z += worldSpd * dt; if (p.position.z > 8) p.position.z -= 16 * 6.5; });
-    arches3D.forEach(a => { a.position.z += worldSpd * dt; if (a.position.z > 8) a.position.z -= 16 * 6.5; });
+    const untimed = GameState.get().untimedMode;
+    const baseSpd = (5.6 + gateIdx * 0.34 + boostVel) * (reduced ? 0.72 : 1);
+    const worldSpd = reduced ? 0 : baseSpd * 1.55;
+    if (worldSpd > 0) {
+      roadStripes.forEach(s => { s.position.z += worldSpd * dt; if (s.position.z > 8) s.position.z -= 16 * 6.5; });
+      lanePillars.forEach(p => { p.position.z += worldSpd * dt; if (p.position.z > 8) p.position.z -= 16 * 6.5; });
+      arches3D.forEach(a => { a.position.z += worldSpd * dt; if (a.position.z > 8) a.position.z -= 16 * 6.5; });
+    }
 
-    gateZ += baseSpd * dt;
+    if (untimed && boostVel === 0) {
+      // Gently glide gate up to -20 and wait patiently for student to boost!
+      if (gateZ < -20) gateZ = Math.min(-20, gateZ + baseSpd * dt);
+    } else {
+      gateZ += baseSpd * dt;
+    }
     if (gateGroup) gateGroup.position.z = gateZ;
-    if (gateZ >= -1.2) resolveGate();
+    if (gateZ >= -1.2) resolveGate(boostVel === 0);
 
     const g = gates[gateIdx];
     const targetX = (g && g.mode === 'b2d') ? LANE_X[selectedLane] : 0;
@@ -496,18 +585,18 @@ const District2 = (() => {
     }
 
     const w = mount.clientWidth || 760;
-    if (renderer.domElement.width !== w) { camera.aspect = w / 280; camera.updateProjectionMatrix(); renderer.setSize(w, 280, false); }
+    if (renderer.domElement.width !== w) { camera.aspect = w / 255; camera.updateProjectionMatrix(); renderer.setSize(w, 255, false); }
     renderer.render(scene, camera);
   }
 
   function stop() {
-    running = false;
+    running = false; paused = false;
     if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
     if (keyHandler) { window.removeEventListener('keydown', keyHandler); keyHandler = null; }
     if (renderer) { renderer.dispose(); renderer = null; }
   }
 
-  function onProModeChanged() { if (phase === 'race') { updateBanner(); renderControls(); } }
+  function onProModeChanged() { if (phase === 'race') { refreshGateVisual(); renderControls(); } }
 
   return { start, stop, onProModeChanged };
 })();

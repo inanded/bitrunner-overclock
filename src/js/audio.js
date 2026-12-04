@@ -1,5 +1,5 @@
-// BITRUNNER // OVERCLOCK v2.0 — Dynamic Multi-Layer Web Audio Synthwave & Foley Engine
-// 100% offline zero-dependency Web Audio API + optional bundled ElevenLabs MP3 playback.
+// BITRUNNER 3D — Dynamic Multi-Layer Web Audio Synthwave, Foley & Captioned Voiceover Engine
+// 100% offline zero-dependency Web Audio API + bundled ElevenLabs MP3 clips with live captions.
 
 const SoundFX = (() => {
   let ctx = null;
@@ -11,6 +11,22 @@ const SoundFX = (() => {
   let musicTimer = null;
   let musicStep = 0;
   let currentMood = 'hub'; // 'hub' | 'action' | 'puzzle' | 'boss'
+  let captionTimer = null;
+
+  const VOICE_CAPTIONS = {
+    welcome:        'Welcome to Bitrunner! Click Level 1, or explore the islands to collect binary fact shards.',
+    d1_intro:       'Level 1: Switches and Waves! Spot analogue and digital signals, then build numbers with binary switches.',
+    d2_intro:       'Level 2: Four-Bit Hover Dash! Convert four-bit binary to smash straight through every gate.',
+    d3_intro:       'Level 3: Eight-Bit Byte Blast! Take your time building eight-bit numbers and collect bonus power cards.',
+    d4_intro:       'Level 4: Eight-Bit Signal Defense! Lock onto glitched packets and fix their binary bytes before they hit your server.',
+    d5_intro:       'Level 5: Pixels, Colours, Text and Sound! Discover how binary builds everything on your screen.',
+    d6_intro:       'Level 6: The Gigacore! Eight bits only reach 255 — time to unlock ten, twelve, and sixteen bits!',
+    overdrive:      'Brilliant streak! Overdrive!',
+    district_clear: 'Level complete! Brilliant binary work!',
+    rank_up:        'Rank up! You just unlocked a new badge!',
+    overflow:       'Eight-bit overflow! Time to add extra bits!',
+    gigacore_win:   'You did it! You mastered sixteen-bit binary and powered up every island!',
+  };
 
   const SCALE_16 = [
     220.00, 246.94, 261.63, 293.66, 329.63, 349.23, 392.00, 440.00,
@@ -47,15 +63,15 @@ const SoundFX = (() => {
       if (!AC) return false;
       ctx = new AC();
       masterGain = ctx.createGain();
-      masterGain.gain.value = muted ? 0 : 0.72;
+      masterGain.gain.value = muted ? 0 : 0.68;
       masterGain.connect(ctx.destination);
 
       sfxGain = ctx.createGain();
-      sfxGain.gain.value = 0.88;
+      sfxGain.gain.value = 0.85;
       sfxGain.connect(masterGain);
 
       musicGain = ctx.createGain();
-      musicGain.gain.value = musicOn ? 0.20 : 0;
+      musicGain.gain.value = musicOn ? 0.13 : 0;
       musicGain.connect(masterGain);
     }
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
@@ -64,9 +80,24 @@ const SoundFX = (() => {
 
   let activeVoice = null;
 
+  function showCaption(text) {
+    const el = document.getElementById('voice-caption');
+    if (!el || !text) return;
+    el.textContent = text;
+    el.classList.add('show');
+    if (captionTimer) clearTimeout(captionTimer);
+    captionTimer = setTimeout(() => { el.classList.remove('show'); }, 4400);
+  }
+
+  function hideCaption() {
+    const el = document.getElementById('voice-caption');
+    if (el) el.classList.remove('show');
+    if (captionTimer) { clearTimeout(captionTimer); captionTimer = null; }
+  }
+
   function setMuted(val) {
     muted = !!val;
-    if (masterGain && ctx) masterGain.gain.setTargetAtTime(muted ? 0 : 0.72, ctx.currentTime, 0.02);
+    if (masterGain && ctx) masterGain.gain.setTargetAtTime(muted ? 0 : 0.68, ctx.currentTime, 0.02);
     if (muted && activeVoice) {
       try { activeVoice.pause(); activeVoice.currentTime = 0; } catch {}
       activeVoice = null;
@@ -76,7 +107,7 @@ const SoundFX = (() => {
 
   function setMusic(val) {
     musicOn = !!val;
-    if (musicGain && ctx) musicGain.gain.setTargetAtTime(musicOn ? 0.20 : 0, ctx.currentTime, 0.08);
+    if (musicGain && ctx) musicGain.gain.setTargetAtTime(musicOn ? 0.13 : 0, ctx.currentTime, 0.08);
     if (musicOn && ctx) restartSequencer();
   }
   function isMusicOn() { return musicOn; }
@@ -139,17 +170,14 @@ const SoundFX = (() => {
       const b = m.bass[step % m.bass.length];
       const a = m.arp[step % m.arp.length];
 
-      // Driving filtered synthwave bass
-      tone(b, (m.ms / 1000) * 0.85, 'sawtooth', 0.24, 0, null, musicGain, 540);
-      // Sparkling cyber arpeggio
+      tone(b, (m.ms / 1000) * 0.85, 'sawtooth', 0.22, 0, null, musicGain, 520);
       if (step % 2 === 0 || currentMood === 'action' || currentMood === 'boss') {
-        tone(a, (m.ms / 1000) * 0.72, 'triangle', 0.13, 0.01, null, musicGain, 2400);
+        tone(a, (m.ms / 1000) * 0.72, 'triangle', 0.12, 0.01, null, musicGain, 2400);
       }
-      // Electronic drums in active districts
-      if (m.drums) {
-        if (step % 4 === 0) tone(135, 0.11, 'sine', 0.45, 0, 40, musicGain);
-        if (step % 4 === 2) noiseBurst(0.06, 0.16, 1600, 0, musicGain);
-        if (step % 2 === 1) noiseBurst(0.025, 0.07, 6500, 0, musicGain);
+      if (m.drums && !(window.GameState && GameState.get().reducedMotion)) {
+        if (step % 4 === 0) tone(135, 0.11, 'sine', 0.36, 0, 40, musicGain);
+        if (step % 4 === 2) noiseBurst(0.06, 0.13, 1600, 0, musicGain);
+        if (step % 2 === 1) noiseBurst(0.025, 0.05, 6500, 0, musicGain);
       }
     }, m.ms);
   }
@@ -165,6 +193,8 @@ const SoundFX = (() => {
   }
 
   function playVoice(key) {
+    // Always display accessible caption even if muted (supports Deaf/HoH & EAL pupils!)
+    if (VOICE_CAPTIONS[key]) showCaption(VOICE_CAPTIONS[key]);
     if (muted || !window.VOICE_CLIPS || !window.VOICE_CLIPS[key]) return;
     if (activeVoice) {
       try { activeVoice.pause(); activeVoice.currentTime = 0; } catch {}
@@ -172,16 +202,15 @@ const SoundFX = (() => {
     }
     try {
       const a = new Audio(window.VOICE_CLIPS[key]);
-      a.volume = 0.92;
+      a.volume = 0.90;
       activeVoice = a;
-      // Smoothly duck background synth music while announcer speaks!
       if (musicGain && ctx && musicOn) {
-        musicGain.gain.setTargetAtTime(0.06, ctx.currentTime, 0.06);
+        musicGain.gain.setTargetAtTime(0.04, ctx.currentTime, 0.06);
       }
       const restore = () => {
         if (activeVoice === a) activeVoice = null;
         if (musicGain && ctx && musicOn) {
-          musicGain.gain.setTargetAtTime(0.20, ctx.currentTime, 0.14);
+          musicGain.gain.setTargetAtTime(0.13, ctx.currentTime, 0.14);
         }
       };
       a.addEventListener('ended', restore, { once: true });
@@ -262,11 +291,12 @@ const SoundFX = (() => {
     if (playVoiceLine) playVoice('rank_up');
   }
 
-  function overflowShift() {
+  // Decoupled SFX from 'overflow' voice line so Hub unlocks & 12/16-bit upgrades don't mis-announce 8->10 bit!
+  function overflowShift(speakOverflow = false) {
     playClip('sfx_overflow', 0.72);
     tone(110, 0.45, 'sawtooth', 0.14, 0, 440, null, 1800);
     tone(523.25, 0.36, 'sine', 0.18, 0.42);
-    setTimeout(() => playVoice('overflow'), 260);
+    if (speakOverflow) setTimeout(() => playVoice('overflow'), 260);
   }
 
   function playNote4Bit(val, dur = 0.24, delay = 0) {
@@ -286,7 +316,8 @@ const SoundFX = (() => {
       try { activeVoice.pause(); activeVoice.currentTime = 0; } catch {}
       activeVoice = null;
     }
-    if (musicGain && ctx && musicOn) musicGain.gain.setTargetAtTime(0.20, ctx.currentTime, 0.12);
+    hideCaption();
+    if (musicGain && ctx && musicOn) musicGain.gain.setTargetAtTime(0.13, ctx.currentTime, 0.12);
   }
 
   return {

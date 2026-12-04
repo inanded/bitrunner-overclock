@@ -661,7 +661,7 @@ const HubWorld = (() => {
       const un = isl.id === 'workshop' || (GameState.isDistrictUnlocked(isl.id) && !(unlockAnim && !unlockAnim.shattered && unlockAnim.toIsl.id === isl.id));
       const done = isl.id !== 'workshop' && st.districts[isl.id]?.completed;
       vis.lockDome.visible = !un;
-      if (!un) vis.lockDome.rotation.y += 0.45 * dt;
+      if (!un && !reduced) vis.lockDome.rotation.y += 0.45 * dt;
       vis.beacon.visible = un;
       vis.light.intensity = un ? (done ? 3.0 : 2.3) : 0.4;
       if (!reduced) vis.landmark.rotation.y += (isl.id === 'd6' ? 0.5 : 0.32) * dt;
@@ -670,8 +670,8 @@ const HubWorld = (() => {
     bridgePulses.forEach((bp) => {
       const un = (bp.aId === 'workshop' || GameState.isDistrictUnlocked(bp.aId)) &&
                  (bp.bId === 'workshop' || GameState.isDistrictUnlocked(bp.bId));
-      bp.orb.visible = un;
-      if (un) {
+      bp.orb.visible = un && !reduced;
+      if (un && !reduced) {
         bp.orb.position.lerpVectors(bp.vA, bp.vB, (t * 0.34 + bp.phase) % 1);
         bp.orb.position.y += 0.26;
       }
@@ -805,6 +805,13 @@ const HubWorld = (() => {
   function playUnlockCinematic(fromId, toId) {
     const fromIsl = islandMap[fromId], toIsl = islandMap[toId];
     if (!fromIsl || !toIsl || !scene) return;
+    if (GameState.get().reducedMotion) {
+      SoundFX.success();
+      FX.toast(`${toIsl.shortTag} UNLOCKED!`, `${toIsl.label} is now ready — click to play!`, toIsl.hex);
+      flyToDistrict(toIsl.id, false);
+      refreshLabelStates();
+      return;
+    }
     if (unlockAnim) {
       if (unlockAnim.beamOrb) scene.remove(unlockAnim.beamOrb);
       unlockAnim.shards.forEach(s => scene.remove(s.m));
@@ -817,7 +824,7 @@ const HubWorld = (() => {
     beamOrb.add(beamLight);
     beamOrb.position.set(fromIsl.x, fromIsl.y + 1.0, fromIsl.z);
     scene.add(beamOrb);
-    SoundFX.overflowShift();
+    SoundFX.overflowShift(false);
     unlockAnim = { fromIsl, toIsl, p: 0, beamOrb, shattered: false, shards: [] };
   }
 

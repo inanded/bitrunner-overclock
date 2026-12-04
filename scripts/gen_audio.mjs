@@ -53,18 +53,18 @@ async function pickVoiceId() {
 }
 
 const VOICE_LINES = [
-  { id: 'welcome',        text: 'Welcome to Sector 256, Bitrunner! Power up the islands!' },
-  { id: 'd1_intro',       text: 'The Switchyard! Quantize the signal and sort analogue from digital.' },
-  { id: 'd2_intro',       text: 'Nibble Dash! Match four-bit binary to smash every gate!' },
-  { id: 'd3_intro',       text: 'Byte Blast! Build eight-bit bytes and stack massive multipliers!' },
-  { id: 'd4_intro',       text: 'Packet Patch! Lock on and stabilize incoming eight-bit signals!' },
-  { id: 'd5_intro',       text: 'The Data Foundry! Pixels, colours, text, and sound, all powered by binary.' },
-  { id: 'd6_intro',       text: 'Gigacore Reboot! Time to push past eight bits!' },
-  { id: 'overdrive',      text: 'Overdrive!' },
-  { id: 'district_clear', text: 'District online! Awesome engineering!' },
-  { id: 'rank_up',        text: 'Rank up! New cyber tier unlocked!' },
-  { id: 'overflow',       text: 'Eight-bit overflow detected! Expanding to ten-bit bus!' },
-  { id: 'gigacore_win',   text: 'Gigacore rebooted! Sector 256 is fully online!' },
+  { id: 'welcome',        text: 'Welcome to Bitrunner! Click Level 1, or explore the islands to collect binary fact shards.' },
+  { id: 'd1_intro',       text: 'Level 1: Switches and Waves! Spot analogue and digital signals, then build numbers with binary switches.' },
+  { id: 'd2_intro',       text: 'Level 2: Four-Bit Hover Dash! Convert four-bit binary to smash straight through every gate.' },
+  { id: 'd3_intro',       text: 'Level 3: Eight-Bit Byte Blast! Take your time building eight-bit numbers and collect bonus power cards.' },
+  { id: 'd4_intro',       text: 'Level 4: Eight-Bit Signal Defense! Lock onto glitched packets and fix their binary bytes before they hit your server.' },
+  { id: 'd5_intro',       text: 'Level 5: Pixels, Colours, Text and Sound! Discover how binary builds everything on your screen.' },
+  { id: 'd6_intro',       text: 'Level 6: The Gigacore! Eight bits only reach 255 — time to unlock ten, twelve, and sixteen bits!' },
+  { id: 'overdrive',      text: 'Brilliant streak! Overdrive!' },
+  { id: 'district_clear', text: 'Level complete! Brilliant binary work!' },
+  { id: 'rank_up',        text: 'Rank up! You just unlocked a new badge!' },
+  { id: 'overflow',       text: 'Eight-bit overflow! Time to add extra bits!' },
+  { id: 'gigacore_win',   text: 'You did it! You mastered sixteen-bit binary and powered up every island!' },
 ];
 
 const SFX_PROMPTS = [
@@ -96,6 +96,10 @@ async function generateTTS(voiceId, item) {
 
 async function generateSFX(item) {
   const outFile = path.join(OUT_DIR, `${item.id}.mp3`);
+  if (fs.existsSync(outFile)) {
+    console.log(`  [SFX] Kept existing ${item.id}.mp3`);
+    return;
+  }
   const res = await fetch('https://api.elevenlabs.io/v1/sound-generation?output_format=mp3_22050_32', {
     method: 'POST',
     headers: HEADERS,
