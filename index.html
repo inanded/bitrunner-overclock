@@ -267,7 +267,7 @@ button.stat-chip:hover { border-color: var(--border-accent); background: #172446
 
 /* NON-BLOCKING SLIDE-IN FACT SHARD BANNER */
 .shard-banner {
-  position: absolute; top: 56px; left: 16px; width: 344px; max-width: calc(100vw - 32px); z-index: 22;
+  position: absolute; top: 56px; left: 16px; width: 372px; max-width: calc(100vw - 32px); z-index: 22;
   padding: 13px 14px 11px; border-radius: var(--radius-lg);
   background: rgba(10, 17, 38, 0.94); border: 1.5px solid rgba(0, 232, 255, 0.50);
   box-shadow: 0 16px 36px rgba(2, 6, 18, 0.72), 0 0 20px rgba(0, 232, 255, 0.14);
@@ -684,8 +684,8 @@ button.stat-chip:hover { border-color: var(--border-accent); background: #172446
           <div class="shard-banner-row">
             <img id="shard-banner-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Fact Shard" />
             <div style="flex:1;min-width:0">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:2px">
-                <span id="shard-banner-count" style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--cyan)">Fact Shard 1 / 12</span>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px;white-space:nowrap">
+                <span id="shard-banner-count" style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--cyan)">Shard 1/12</span>
                 <span style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--gold)">+180 XP &middot; +95 CR</span>
               </div>
               <div id="shard-banner-title" style="font-size:16px;font-weight:700;color:var(--text-main);line-height:1.25">Fact Shard</div>
@@ -4917,7 +4917,7 @@ window.VOICE_CLIPS = {"d1_intro":"data:audio/mpeg;base64,SUQzBAAAAAAAIlRTU0UAAAA
         </div>
         <span style="font-size:12px;color:var(--text-muted)">Show this screen to your teacher at the end of the lesson!</span>
       </div>
-    `,document.getElementById("modal-dossier").classList.add("open")}function ye(i){GameState.get().firstName=(i||"").trim().slice(0,18),GameState.save()}function N(){L&&(cancelAnimationFrame(L),L=null),W=0;const i=document.getElementById("shard-banner");i&&i.classList.remove("show")}function S(i){const t=GameState.HUB_SHARDS.find(l=>l.id===i);if(!t)return;const s=GameState.get();document.getElementById("shard-banner-count").textContent=`Fact Shard ${s.collectedShards.length} / 12`,document.getElementById("shard-banner-title").textContent=t.title,document.getElementById("shard-banner-body").textContent=t.body;const o=document.getElementById("shard-banner"),u=document.getElementById("shard-timer-fill");o&&o.classList.add("show"),u&&(u.style.transform="scaleX(1)"),L&&cancelAnimationFrame(L),W=j,D=performance.now();const b=l=>{const a=Math.min(100,l-D);D=l,U||(W-=a),u&&(u.style.transform=`scaleX(${Math.max(0,W/j)})`),W<=0?N():L=requestAnimationFrame(b)};L=requestAnimationFrame(b)}function v(){SoundFX.unlock(),SoundFX.click(),N();const i=GameState.get();document.getElementById("codex-count").textContent=`${i.collectedShards.length}/12`,document.getElementById("codex-grid").innerHTML=GameState.HUB_SHARDS.map(t=>{const s=i.collectedShards.includes(t.id);return`
+    `,document.getElementById("modal-dossier").classList.add("open")}function ye(i){GameState.get().firstName=(i||"").trim().slice(0,18),GameState.save()}function N(){L&&(cancelAnimationFrame(L),L=null),W=0;const i=document.getElementById("shard-banner");i&&i.classList.remove("show")}function S(i){const t=GameState.HUB_SHARDS.find(l=>l.id===i);if(!t)return;const s=GameState.get();document.getElementById("shard-banner-count").textContent=`Shard ${s.collectedShards.length}/12`,document.getElementById("shard-banner-title").textContent=t.title,document.getElementById("shard-banner-body").textContent=t.body;const o=document.getElementById("shard-banner"),u=document.getElementById("shard-timer-fill");o&&o.classList.add("show"),u&&(u.style.transform="scaleX(1)"),L&&cancelAnimationFrame(L),W=j,D=performance.now();const b=l=>{const a=Math.min(100,l-D);D=l,U||(W-=a),u&&(u.style.transform=`scaleX(${Math.max(0,W/j)})`),W<=0?N():L=requestAnimationFrame(b)};L=requestAnimationFrame(b)}function v(){SoundFX.unlock(),SoundFX.click(),N();const i=GameState.get();document.getElementById("codex-count").textContent=`${i.collectedShards.length}/12`,document.getElementById("codex-grid").innerHTML=GameState.HUB_SHARDS.map(t=>{const s=i.collectedShards.includes(t.id);return`
         <div class="modal-band" style="padding:11px 12px;border-color:${s?"rgba(0,232,255,0.45)":"var(--border-subtle)"};opacity:${s?"1":"0.58"}">
           <div style="display:flex;align-items:center;gap:7px;margin-bottom:5px">
             <img src="${window.ASSETS.shard}" style="width:20px;height:20px;object-fit:contain;${s?"":"filter:grayscale(1) opacity(0.4)"}" alt="" />

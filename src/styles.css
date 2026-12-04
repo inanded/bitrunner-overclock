@@ -258,7 +258,7 @@ button.stat-chip:hover { border-color: var(--border-accent); background: #172446
 
 /* NON-BLOCKING SLIDE-IN FACT SHARD BANNER */
 .shard-banner {
-  position: absolute; top: 56px; left: 16px; width: 344px; max-width: calc(100vw - 32px); z-index: 22;
+  position: absolute; top: 56px; left: 16px; width: 372px; max-width: calc(100vw - 32px); z-index: 22;
   padding: 13px 14px 11px; border-radius: var(--radius-lg);
   background: rgba(10, 17, 38, 0.94); border: 1.5px solid rgba(0, 232, 255, 0.50);
   box-shadow: 0 16px 36px rgba(2, 6, 18, 0.72), 0 0 20px rgba(0, 232, 255, 0.14);

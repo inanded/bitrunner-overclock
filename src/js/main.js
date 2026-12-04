@@ -741,7 +741,7 @@ const App = (() => {
     const sh = GameState.HUB_SHARDS.find(x => x.id === shardId);
     if (!sh) return;
     const st = GameState.get();
-    document.getElementById('shard-banner-count').textContent = `Fact Shard ${st.collectedShards.length} / 12`;
+    document.getElementById('shard-banner-count').textContent = `Shard ${st.collectedShards.length}/12`;
     document.getElementById('shard-banner-title').textContent = sh.title;
     document.getElementById('shard-banner-body').textContent = sh.body;
     const el = document.getElementById('shard-banner');
