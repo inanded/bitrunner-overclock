@@ -798,3 +798,6 @@ const App = (() => {
     openTeacherModal, verifyTeacherPin, teacherToggleUnlockAll, teacherGrantCredits, teacherJump, teacherResetSave, closeModals
   };
 })();
+
+window.addEventListener('DOMContentLoaded', () => App.init());
+
