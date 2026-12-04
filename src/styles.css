@@ -243,10 +243,48 @@ button.stat-chip:hover { border-color: var(--border-accent); background: #172446
 
 .hub-top-hint {
   position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 15;
-  padding: 6px 15px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--text-secondary);
-  background: rgba(8, 13, 29, 0.86); border: 1px solid var(--border-subtle);
+  padding: 5px 14px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  background: rgba(8, 13, 29, 0.88); border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-surface);
   display: flex; align-items: center; gap: 10px; white-space: nowrap; max-width: 96%; overflow: hidden;
+}
+.hub-shard-pill {
+  background: rgba(0, 232, 255, 0.10); border: 1px solid rgba(0, 232, 255, 0.35);
+  color: var(--text-main); border-radius: 999px; padding: 2px 10px;
+  font-family: var(--font-display); font-size: 12px; font-weight: 700;
+  cursor: pointer; transition: background 0.14s, border-color 0.14s;
+}
+.hub-shard-pill:hover { background: rgba(0, 232, 255, 0.22); border-color: var(--cyan); }
+
+/* NON-BLOCKING SLIDE-IN FACT SHARD BANNER */
+.shard-banner {
+  position: absolute; top: 56px; left: 16px; width: 344px; max-width: calc(100vw - 32px); z-index: 22;
+  padding: 13px 14px 11px; border-radius: var(--radius-lg);
+  background: rgba(10, 17, 38, 0.94); border: 1.5px solid rgba(0, 232, 255, 0.50);
+  box-shadow: 0 16px 36px rgba(2, 6, 18, 0.72), 0 0 20px rgba(0, 232, 255, 0.14);
+  transform: translateX(-115%); opacity: 0; pointer-events: none;
+  transition: transform 0.28s var(--ease-expo), opacity 0.22s var(--ease-expo);
+}
+.shard-banner.show { transform: translateX(0); opacity: 1; pointer-events: auto; }
+.shard-banner-row { display: flex; align-items: center; gap: 11px; }
+.shard-banner-row img { width: 44px; height: 44px; object-fit: contain; flex-shrink: 0; }
+.shard-banner-close {
+  background: rgba(255, 255, 255, 0.08); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+  width: 26px; height: 26px; border-radius: 8px; cursor: pointer; flex-shrink: 0;
+  font-size: 18px; line-height: 1; display: inline-flex; align-items: center; justify-content: center;
+}
+.shard-banner-close:hover { color: #ffffff; border-color: var(--cyan); }
+.shard-codex-link {
+  background: none; border: none; padding: 0; color: var(--cyan); font-family: var(--font-display);
+  font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.shard-codex-link:hover { text-decoration: underline; }
+.shard-timer-track {
+  margin-top: 8px; height: 3px; border-radius: 99px; background: rgba(255, 255, 255, 0.10); overflow: hidden;
+}
+.shard-timer-fill {
+  height: 100%; width: 100%; background: linear-gradient(90deg, var(--cyan), var(--gold));
+  transform-origin: left center;
 }
 
 #hub-action-prompt {

@@ -684,7 +684,7 @@ const HubWorld = (() => {
         if (!reduced) { sh.holder.rotation.y += 1.6 * dt; sh.holder.position.y = sh.y + Math.sin(t * 3 + sh.id) * 0.16; }
         if (Math.hypot(bot.x - sh.x, bot.z - sh.z) < 1.65) {
           if (GameState.collectShard(sh.id)) {
-            SoundFX.shardPickup(); FX.confetti(24); App.refreshTopBar(); App.showShardFact(sh.id);
+            SoundFX.shardPickup(); App.refreshTopBar(); App.showShardFact(sh.id);
           }
         }
       }

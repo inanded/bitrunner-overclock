@@ -76,8 +76,31 @@
           <span>&middot;</span>
           <span><strong>Drag</strong> Rotate Map</span>
           <span>&middot;</span>
-          <span>Fact Shards <strong id="hub-shard-count" style="color:var(--cyan);font-family:var(--font-mono)">0/12</strong></span>
+          <button type="button" class="hub-shard-pill" onclick="App.openShardCodex()" title="View all collected Binary Fact Shards">
+            Fact Shards <strong id="hub-shard-count" style="color:var(--cyan);font-family:var(--font-mono)">0/12</strong>
+          </button>
         </div>
+
+        <!-- NON-BLOCKING SLIDE-IN FACT SHARD BANNER (ZERO-INTERRUPTION FLYING!) -->
+        <aside id="shard-banner" class="shard-banner" aria-live="polite" aria-label="Collected Fact Shard">
+          <div class="shard-banner-row">
+            <img id="shard-banner-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Fact Shard" />
+            <div style="flex:1;min-width:0">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:2px">
+                <span id="shard-banner-count" style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--cyan)">Fact Shard 1 / 12</span>
+                <span style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--gold)">+180 XP &middot; +95 CR</span>
+              </div>
+              <div id="shard-banner-title" style="font-size:16px;font-weight:700;color:var(--text-main);line-height:1.25">Fact Shard</div>
+            </div>
+            <button type="button" class="shard-banner-close" onclick="App.hideShardBanner()" aria-label="Dismiss fact banner">&times;</button>
+          </div>
+          <p id="shard-banner-body" class="shard-fact" style="margin:8px 0 6px;font-size:13px;line-height:1.45;color:var(--text-secondary)"></p>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--text-muted)">
+            <span>Keep flying &mdash; hover to pause</span>
+            <button type="button" class="shard-codex-link" onclick="App.openShardCodex()">All Facts &rarr;</button>
+          </div>
+          <div class="shard-timer-track"><div id="shard-timer-fill" class="shard-timer-fill"></div></div>
+        </aside>
 
         <div id="hub-next-card"></div>
         <button id="hub-action-prompt" class="hidden" type="button"></button>
@@ -216,14 +239,15 @@
     <div class="modal-card"><div id="complete-content"></div></div>
   </div>
 
-  <!-- MODAL: DATA SHARD FACT -->
+  <!-- MODAL: BINARY FACT CODEX (ON-DEMAND REVIEW ONLY) -->
   <div id="modal-shard" class="modal-backdrop" role="dialog" aria-modal="true" onclick="if(event.target===this)App.closeModals()">
-    <div class="modal-card" style="max-width:460px;text-align:center">
-      <img id="shard-modal-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" style="width:84px;height:84px;object-fit:contain;margin-bottom:8px" alt="Decoded Fact Shard" />
-      <h2 id="shard-modal-title" style="margin:0 0 8px;font-size:21px">Fact Shard Collected</h2>
-      <p id="shard-modal-body" class="shard-fact" style="color:var(--text-secondary);font-size:15px;line-height:1.55;margin:0 0 12px"></p>
-      <div style="font-family:var(--font-mono);font-size:13px;font-weight:700;color:var(--gold);margin-bottom:16px">+180 XP &middot; +95 CR</div>
-      <button type="button" class="btn btn-primary" onclick="App.closeModals()">Continue Exploring</button>
+    <div class="modal-card wide">
+      <div class="modal-head">
+        <h2 class="modal-title">Binary Fact Shards (<span id="codex-count">0/12</span>)</h2>
+        <button type="button" class="btn btn-sm" onclick="App.closeModals()">Close</button>
+      </div>
+      <p style="margin:0 0 12px;font-size:14px;color:var(--text-secondary)">Fly across the 3D islands to collect glowing cyan crystals. Every crystal unlocks a quick Year 7 Binary Fact right here — no need to stop!</p>
+      <div id="codex-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px"></div>
     </div>
   </div>
 

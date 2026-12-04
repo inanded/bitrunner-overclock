@@ -191,6 +191,11 @@ const App = (() => {
   let activeDistrictModule = null;
   let activeDistrictId = null;
   let resetArmed = false;
+  let shardBannerRaf = null;
+  let shardBannerRemain = 0;
+  let shardBannerLastTs = 0;
+  let shardBannerPaused = false;
+  const SHARD_BANNER_MS = 7200;
   const DISTRICT_REGISTRY = {};
   const TEACHER_PIN = '256';
 
@@ -205,8 +210,15 @@ const App = (() => {
     if (window.GLBStore) window.GLBStore.preloadAll();
     HubWorld.init();
 
-    document.getElementById('shard-modal-img').src = window.ASSETS.shard;
+    document.getElementById('shard-banner-img').src = window.ASSETS.shard;
     document.getElementById('onboard-bot-img').src = window.ASSETS.bot_cyan;
+
+    // Pause the Fact Shard slide-in auto-dismiss while hovering over it
+    const sb = document.getElementById('shard-banner');
+    if (sb) {
+      sb.addEventListener('mouseenter', () => { shardBannerPaused = true; });
+      sb.addEventListener('mouseleave', () => { shardBannerPaused = false; });
+    }
 
     const st = GameState.get();
     if (st.reducedMotion) document.body.classList.add('reduced-motion');
@@ -382,6 +394,7 @@ const App = (() => {
     if (!mod || !info) return;
 
     if (activeDistrictModule && typeof activeDistrictModule.stop === 'function') activeDistrictModule.stop();
+    hideShardBanner();
     HubWorld.hide();
     closeModals();
     document.getElementById('screen-hub').classList.remove('active');
@@ -717,11 +730,61 @@ const App = (() => {
 
   function updateFirstName(v) { GameState.get().firstName = (v || '').trim().slice(0, 18); GameState.save(); }
 
+  function hideShardBanner() {
+    if (shardBannerRaf) { cancelAnimationFrame(shardBannerRaf); shardBannerRaf = null; }
+    shardBannerRemain = 0;
+    const el = document.getElementById('shard-banner');
+    if (el) el.classList.remove('show');
+  }
+
   function showShardFact(shardId) {
     const sh = GameState.HUB_SHARDS.find(x => x.id === shardId);
     if (!sh) return;
-    document.getElementById('shard-modal-title').textContent = sh.title;
-    document.getElementById('shard-modal-body').textContent = sh.body;
+    const st = GameState.get();
+    document.getElementById('shard-banner-count').textContent = `Fact Shard ${st.collectedShards.length} / 12`;
+    document.getElementById('shard-banner-title').textContent = sh.title;
+    document.getElementById('shard-banner-body').textContent = sh.body;
+    const el = document.getElementById('shard-banner');
+    const fill = document.getElementById('shard-timer-fill');
+    if (el) el.classList.add('show');
+    if (fill) fill.style.transform = 'scaleX(1)';
+
+    if (shardBannerRaf) cancelAnimationFrame(shardBannerRaf);
+    shardBannerRemain = SHARD_BANNER_MS;
+    shardBannerLastTs = performance.now();
+    const tick = (now) => {
+      const dt = Math.min(100, now - shardBannerLastTs);
+      shardBannerLastTs = now;
+      if (!shardBannerPaused) shardBannerRemain -= dt;
+      if (fill) fill.style.transform = `scaleX(${Math.max(0, shardBannerRemain / SHARD_BANNER_MS)})`;
+      if (shardBannerRemain <= 0) {
+        hideShardBanner();
+      } else {
+        shardBannerRaf = requestAnimationFrame(tick);
+      }
+    };
+    shardBannerRaf = requestAnimationFrame(tick);
+  }
+
+  function openShardCodex() {
+    SoundFX.unlock(); SoundFX.click();
+    hideShardBanner();
+    const st = GameState.get();
+    document.getElementById('codex-count').textContent = `${st.collectedShards.length}/12`;
+    document.getElementById('codex-grid').innerHTML = GameState.HUB_SHARDS.map((sh) => {
+      const got = st.collectedShards.includes(sh.id);
+      return `
+        <div class="modal-band" style="padding:11px 12px;border-color:${got ? 'rgba(0,232,255,0.45)' : 'var(--border-subtle)'};opacity:${got ? '1' : '0.58'}">
+          <div style="display:flex;align-items:center;gap:7px;margin-bottom:5px">
+            <img src="${window.ASSETS.shard}" style="width:20px;height:20px;object-fit:contain;${got ? '' : 'filter:grayscale(1) opacity(0.4)'}" alt="" />
+            <strong style="font-size:13px;color:${got ? 'var(--cyan)' : 'var(--text-muted)'}">${got ? sh.title : `Locked Shard #${sh.id + 1}`}</strong>
+          </div>
+          <p class="shard-fact" style="margin:0;font-size:12px;line-height:1.45;color:${got ? 'var(--text-secondary)' : 'var(--text-muted)'}">
+            ${got ? sh.body : 'Glide through glowing cyan crystals on the 3D islands to unlock this fact!'}
+          </p>
+        </div>
+      `;
+    }).join('');
     document.getElementById('modal-shard').classList.add('open');
   }
 
@@ -794,7 +857,7 @@ const App = (() => {
     goHub, goHubWithUnlock, launchDistrict, beginDistrictNow, finishDistrict,
     openNPC, claimNPCQuest, openGuide,
     openWorkshop, buySkin, equipSkin, buyTrail, equipTrail,
-    openLeaderboard, openDossier, updateFirstName, showShardFact,
+    openLeaderboard, openDossier, updateFirstName, showShardFact, hideShardBanner, openShardCodex,
     openTeacherModal, verifyTeacherPin, teacherToggleUnlockAll, teacherGrantCredits, teacherJump, teacherResetSave, closeModals
   };
 })();
